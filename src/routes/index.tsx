@@ -55,6 +55,7 @@ const missing = (f: Field, v: Values) =>
 
 function ApplicationPage() {
   const [lang, setLang] = useState<Lang>("en");
+  const [pdfLang, setPdfLang] = useState<Lang>(lang);
   const [step, setStep] = useState(0);
   const [done, setDone] = useState<Set<number>>(new Set());
   const [values, setValues] = useState<Values>({});
