@@ -1,4 +1,3 @@
-import type { Lang } from "@/components/ev/i18n";
 import { downloadApplicationPdf } from "@/lib/application-pdf";
 import { Link } from "@tanstack/react-router";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
