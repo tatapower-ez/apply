@@ -30,10 +30,8 @@ jobs:
       - name: Build static frontend
         run: npm run build
         env:
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-          VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH }}
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://powerez.in/com' }}
+          VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/apply/' }}
       - name: Add GitHub Pages SPA fallback
         run: cp dist/client/index.html dist/client/404.html
       - name: Upload Pages artifact
