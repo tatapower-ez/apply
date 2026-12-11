@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
-import { isTable, pages, t, type Field, type TableItem } from "@/components/ev/schema";
-import type { Lang } from "@/components/ev/i18n";
+import { isTable, pages, type Field, type TableItem } from "@/components/ev/schema";
+import { t, type Lang } from "@/components/ev/i18n";
 
 const PDF_COPY = {
   en: {
