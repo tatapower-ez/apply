@@ -2,17 +2,7 @@ import { jsPDF } from "jspdf";
 import { isTable, pages, t, type Field, type TableItem } from "@/components/ev/schema";
 import type { Lang } from "@/components/ev/i18n";
 
-const PDF_COPY: Record<
-  Lang,
-  {
-    title: string;
-    subtitle: string;
-    referenceLabel: string;
-    receiptLabel: string;
-    blankNote: string;
-    filePrefix: string;
-  }
-> = {
+const PDF_COPY = {
   en: {
     title: "EV Charging Infrastructure Application",
     subtitle: "Official Application Copy",
@@ -44,8 +34,8 @@ function renderPdfCanvas(
   receipt: string | null | undefined,
   values: Record<string, string | boolean | undefined> | undefined,
   lang: Lang,
-): HTMLCanvasElement {
-  const copy = PDF_COPY[lang] ?? PDF_COPY.en;
+) {
+  const copy = PDF_COPY[lang] || PDF_COPY.en;
   const rows: Array<{ label: string; value: string }> = [];
 
   if (!values) {
@@ -102,7 +92,7 @@ function renderPdfCanvas(
 
   y += 32;
   for (const row of rows) {
-    if (y + rowHeight > height - 40) break;
+    if (y + rowHeight - 40 >= height) break;
     ctx.fillStyle = "#1e293b";
     ctx.font = "600 18px sans-serif";
     ctx.fillText(row.label.slice(0, 52), 60, y);
@@ -122,8 +112,8 @@ export async function downloadApplicationPdf(
   receipt?: string | null,
   lang: Lang = "en",
   values?: Record<string, string | boolean | undefined>,
-): Promise<void> {
-  const copy = PDF_COPY[lang] ?? PDF_COPY.en;
+) {
+  const copy = PDF_COPY[lang] || PDF_COPY.en;
   const canvas = renderPdfCanvas(reference, receipt, values, lang);
   const imgData = canvas.toDataURL("image/jpeg", 0.92);
 
