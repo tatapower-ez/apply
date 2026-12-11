@@ -1,3 +1,5 @@
+import type { Lang } from "@/components/ev/i18n";
+import { downloadApplicationPdf } from "@/lib/application-pdf";
 import { Link } from "@tanstack/react-router";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
@@ -227,13 +229,29 @@ function ApplicationPage() {
       </div>
       <footer className="border-t border-border px-4 py-6 text-center text-xs text-muted-foreground no-print">
         Prefer paper?{" "}
+        <label className="sr-only" htmlFor="footer-pdf-lang">
+          Application PDF language
+        </label>
+        <select
+          id="footer-pdf-lang"
+          value={pdfLang}
+          onChange={(e) => setPdfLang(e.target.value as Lang)}
+          className="mr-2 rounded border border-input bg-background px-2 py-1 text-xs text-foreground"
+        >
+          <option value="en">English</option>
+          <option value="bn">বাংলা</option>
+          <option value="hi">हिन्दी</option>
+        </select>
         <button
           type="button"
           className="font-semibold text-primary underline underline-offset-2 disabled:opacity-50"
           disabled={!fee.data || blankMutation.isPending}
-          onClick={() => blankMutation.mutate()}
+          onClick={async () => {
+            const ref = `BLANK-${Date.now()}`;
+            await downloadApplicationPdf(ref, null, pdfLang);
+          }}
         >
-          {blankMutation.isPending ? "Opening payment…" : "Download Application"}
+          {blankMutation.isPending ? "Preparing PDF…" : "Download Application"}
         </button>{" "}
         — pay the fee, then download the blank form to fill in by hand.
         {fee.isError && (

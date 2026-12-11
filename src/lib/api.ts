@@ -46,3 +46,18 @@ export const confirmAdminPayment = createClientOnlyFn(async (reference: string) 
   const api = await loadApi();
   return api.confirmAdminPayment(reference);
 });
+
+export const getAdminSession = createClientOnlyFn(async () => {
+  const api = await loadApi();
+  return api.getAdminSession();
+});
+
+export const loginAdmin = createClientOnlyFn(async (username: string, password: string) => {
+  const api = await loadApi();
+  return api.loginAdmin(username, password);
+});
+
+export const logoutAdmin = createClientOnlyFn(async () => {
+  const api = await loadApi();
+  api.logoutAdmin();
+});
