@@ -1,0 +1,21 @@
+# Dependencies & build caches
+node_modules/
+backend/
+dist/
+.output/
+.tanstack/
+.vinxi/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Backups, archives & temp files
+*.bak.*
+*.zip
+*.tar.gz
+/tmp/

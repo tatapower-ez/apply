@@ -1,0 +1,48 @@
+import { createClientOnlyFn } from "@tanstack/react-start";
+import type { AdminApplication, ApplicationStatus } from "./api.client";
+
+const loadApi = createClientOnlyFn(async () => import("./api.client"));
+
+export const getApplicationFee = createClientOnlyFn(async () => {
+  const api = await loadApi();
+  return api.getApplicationFee();
+});
+
+export const submitApplication = createClientOnlyFn(
+  async (fields: Record<string, string | boolean>) => {
+    const api = await loadApi();
+    return api.submitApplication(fields);
+  },
+);
+
+export const startBlankApplication = createClientOnlyFn(async () => {
+  const api = await loadApi();
+  return api.startBlankApplication();
+});
+
+export const getApplicationStatus = createClientOnlyFn(
+  async (reference: string): Promise<ApplicationStatus | null> => {
+    const api = await loadApi();
+    return api.getApplicationStatus(reference);
+  },
+);
+
+export const startPayment = createClientOnlyFn(async (reference: string, feeId: string) => {
+  const api = await loadApi();
+  return api.startPayment(reference, feeId);
+});
+
+export const checkAdmin = createClientOnlyFn(async () => {
+  const api = await loadApi();
+  return api.checkAdmin();
+});
+
+export const listAdminApplications = createClientOnlyFn(async (): Promise<AdminApplication[]> => {
+  const api = await loadApi();
+  return api.listAdminApplications();
+});
+
+export const confirmAdminPayment = createClientOnlyFn(async (reference: string) => {
+  const api = await loadApi();
+  return api.confirmAdminPayment(reference);
+});
