@@ -49,7 +49,7 @@ function PayPage() {
 
   const order = useMutation({ mutationFn: (feeId: string) => startPayment(reference, feeId) });
   const app = status.data;
-  const amountPaise = app?.amount ?? fee.data?.amount ?? 220000;
+  const amountPaise = app?.amount ?? fee.data?.amount ?? 118800;
   const currency = app?.currency ?? fee.data?.currency ?? "INR";
   const isBlankApplication = Boolean(app?.blankPrint || reference.startsWith("BLANK-"));
   const paid = app?.status === "paid" || localConfirmed;
