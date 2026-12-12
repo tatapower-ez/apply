@@ -98,7 +98,6 @@
   </header>
 
   <main>
-    <!-- 1. Admin Login -->
     <section id="loginCard" class="card">
       <h2>Admin Sign In</h2>
       <form id="loginForm" class="grid-3">
@@ -117,7 +116,6 @@
       <div id="loginStatus" class="status-line"></div>
     </section>
 
-    <!-- 2. Admin Workspace -->
     <div id="adminWorkspace" class="hidden">
       <section class="card">
         <div class="topbar">
@@ -168,7 +166,6 @@
         </table>
       </section>
 
-      <!-- 3. Unit Estimate to Standalone HTML Export -->
       <section class="card">
         <h2>Unit Estimate to Standalone HTML Export</h2>
         <div class="grid-2">
@@ -193,6 +190,10 @@
           <label for="estNotes">Scope &amp; Technical Notes</label>
           <textarea id="estNotes" rows="3" placeholder="Charger unit, cabling, earthing, civil work, and commissioning details..."></textarea>
         </div>
+        <div style="margin-top:12px;">
+          <label for="customSvgInput">Custom Logo &amp; Watermark SVG (Optional — paste &lt;svg&gt;...&lt;/svg&gt; to override default)</label>
+          <textarea id="customSvgInput" rows="2" placeholder="<svg viewBox='0 0 120 120'>...</svg>"></textarea>
+        </div>
         <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
           <button id="exportHtmlBtn" type="button">Download Standalone HTML</button>
         </div>
@@ -206,6 +207,12 @@
     const EXPECTED_PASS_SHA256 = "f1e53f8603d5cf697b3411bf6f90a2c2f118f4b5b0eb83648b77deb6e8b91928";
     const SESSION_KEY = "ezapply_admin_session_v1";
     const RECORDS_KEY = "ezapply_admin_records_v1";
+    const SVG_KEY = "ezapply_brand_svg_v1";
+
+    const DEFAULT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%">
+      <circle cx="60" cy="60" r="54" fill="none" stroke="#073763" stroke-width="6"/>
+      <polygon points="66,22 36,66 58,66 52,98 84,54 62,54" fill="#0b5394"/>
+    </svg>`;
 
     async function sha256Hex(text) {
       const data = new TextEncoder().encode(text);
@@ -214,11 +221,7 @@
     }
 
     function loadRecords() {
-      try {
-        return JSON.parse(localStorage.getItem(RECORDS_KEY) || "[]");
-      } catch {
-        return [];
-      }
+      try { return JSON.parse(localStorage.getItem(RECORDS_KEY) || "[]"); } catch { return []; }
     }
 
     function saveRecords(items) {
@@ -274,7 +277,11 @@
     function setAuthenticated(isAuth) {
       document.getElementById("loginCard").classList.toggle("hidden", isAuth);
       document.getElementById("adminWorkspace").classList.toggle("hidden", !isAuth);
-      if (isAuth) renderRecords();
+      if (isAuth) {
+        renderRecords();
+        const savedSvg = localStorage.getItem(SVG_KEY);
+        if (savedSvg) document.getElementById("customSvgInput").value = savedSvg;
+      }
     }
 
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
@@ -325,6 +332,12 @@
       const capacity = document.getElementById("estCapacity").value.trim() || "-";
       const amount = document.getElementById("estAmount").value.trim() || "-";
       const notes = document.getElementById("estNotes").value.trim() || "Standard EV infrastructure installation estimate.";
+      const rawSvg = document.getElementById("customSvgInput").value.trim();
+
+      if (rawSvg && rawSvg.includes("<svg")) {
+        localStorage.setItem(SVG_KEY, rawSvg);
+      }
+      const brandSvg = (rawSvg && rawSvg.includes("<svg")) ? rawSvg : (localStorage.getItem(SVG_KEY) || DEFAULT_SVG);
 
       const htmlDoc = `<!DOCTYPE html>
 <html lang="en">
@@ -332,23 +345,92 @@
 <meta charset="UTF-8" />
 <title>Unit Estimate - ${esc(ref)}</title>
 <style>
-  body { font-family: Arial, sans-serif; max-width: 760px; margin: 32px auto; padding: 24px; color: #1b2430; border: 1px solid #d0d7de; border-radius: 8px; }
-  h1 { color: #073763; margin-bottom: 4px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 18px; }
-  th, td { border: 1px solid #d0d7de; padding: 10px; text-align: left; }
-  th { background: #f0f4fa; width: 35%; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f7fb;
+    margin: 0;
+    padding: 32px 16px;
+    color: #1b2430;
+  }
+  .estimate-box {
+    position: relative;
+    overflow: hidden;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 32px;
+    background: #ffffff;
+    border: 2px solid #073763;
+    border-radius: 10px;
+  }
+  .watermark-layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.10;
+    pointer-events: none;
+    z-index: 0;
+    padding: 24px;
+  }
+  .watermark-layer svg {
+    width: 100%;
+    height: 100%;
+    max-width: 520px;
+    max-height: 520px;
+    object-fit: contain;
+  }
+  .content-layer {
+    position: relative;
+    z-index: 1;
+  }
+  .doc-header {
+    text-align: center;
+    border-bottom: 2px solid #d0d7de;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+  }
+  .header-logo {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .header-logo svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  h1 { color: #073763; margin: 0 0 6px; font-size: 22px; }
+  .meta { margin: 0; font-size: 13px; color: #5a6778; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; background: rgba(255,255,255,0.65); }
+  th, td { border: 1px solid #c6d1de; padding: 11px 12px; text-align: left; font-size: 14px; }
+  th { background: rgba(240, 244, 250, 0.85); width: 35%; color: #083b68; }
 </style>
 </head>
 <body>
-  <h1>EV Infrastructure Unit Estimate</h1>
-  <p>Generated on ${new Date().toLocaleDateString("en-IN")}</p>
-  <table>
-    <tr><th>Estimate Reference</th><td>${esc(ref)}</td></tr>
-    <tr><th>Customer / Site</th><td>${esc(client)}</td></tr>
-    <tr><th>Sanctioned Capacity</th><td>${esc(capacity)}</td></tr>
-    <tr><th>Estimated Cost</th><td>₹ ${esc(amount)}</td></tr>
-    <tr><th>Technical Scope</th><td>${esc(notes)}</td></tr>
-  </table>
+  <div class="estimate-box">
+    <div class="watermark-layer" aria-hidden="true">
+      ${brandSvg}
+    </div>
+    <div class="content-layer">
+      <div class="doc-header">
+        <div class="header-logo">${brandSvg}</div>
+        <h1>EV Infrastructure Unit Estimate</h1>
+        <p class="meta">Generated on ${new Date().toLocaleDateString("en-IN")}</p>
+      </div>
+      <table>
+        <tr><th>Estimate Reference</th><td>${esc(ref)}</td></tr>
+        <tr><th>Customer / Site</th><td>${esc(client)}</td></tr>
+        <tr><th>Sanctioned Capacity</th><td>${esc(capacity)}</td></tr>
+        <tr><th>Estimated Cost</th><td>₹ ${esc(amount)}</td></tr>
+        <tr><th>Technical Scope</th><td>${esc(notes)}</td></tr>
+      </table>
+    </div>
+  </div>
 </body>
 </html>`;
 

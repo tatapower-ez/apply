@@ -1,14 +1,33 @@
-import { copyFile, mkdir } from "node:fs/promises";
+import { copyFile, mkdir, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 
-const shellPath = new URL("../dist/client/_shell.html", import.meta.url);
-const indexPath = new URL("../dist/client/index.html", import.meta.url);
+const clientDir = fileURLToPath(new URL("../dist/client", import.meta.url));
+const indexPath = path.join(clientDir, "index.html");
+const shellPath = path.join(clientDir, "_shell.html");
 
-await copyFile(shellPath, indexPath);
+await mkdir(clientDir, { recursive: true });
 
-const adminSrc = new URL("../apply/admin/index.html", import.meta.url);
+if (existsSync(shellPath)) {
+  await copyFile(shellPath, indexPath);
+} else if (!existsSync(indexPath)) {
+  const entries = await readdir(clientDir, { withFileTypes: true }).catch(() => []);
+  const htmlFile = entries.find((e) => e.isFile() && e.name.endsWith(".html") && e.name !== "404.html");
+  if (htmlFile) {
+    await copyFile(path.join(clientDir, htmlFile.name), indexPath);
+  }
+}
+
+if (existsSync(indexPath)) {
+  await copyFile(indexPath, path.join(clientDir, "404.html"));
+}
+
+const adminSrc = fileURLToPath(new URL("../apply/admin/index.html", import.meta.url));
 if (existsSync(adminSrc)) {
-  const adminOutDir = new URL("../dist/client/apply/admin/", import.meta.url);
-  await mkdir(adminOutDir, { recursive: true });
-  await copyFile(adminSrc, new URL("index.html", adminOutDir));
+  for (const rel of ["apply/admin", "admin"]) {
+    const outDir = path.join(clientDir, rel);
+    await mkdir(outDir, { recursive: true });
+    await copyFile(adminSrc, path.join(outDir, "index.html"));
+  }
 }

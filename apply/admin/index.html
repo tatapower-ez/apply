@@ -1,475 +1,454 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Apply Admin Console</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #0b1220;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --bad: #ef4444;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #0b4f8a;
+      --primary-dark: #083b68;
+      --text: #1b2430;
+      --muted: #5a6778;
+      --border: #d8e1ec;
+      --ok: #137333;
+      --err: #c5221f;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
-    }
-    .wrap {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 24px 16px 56px;
     }
     header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
+      background: linear-gradient(135deg, #073763, #0b5394);
+      color: #fff;
+      padding: 20px 24px;
     }
-    h1 { margin: 0; font-size: 1.35rem; }
-    h2 { margin: 0 0 12px; font-size: 1.05rem; }
-    .sub { color: var(--muted); font-size: 0.88rem; }
+    header h1 { margin: 0 0 6px; font-size: 22px; }
+    header .sub { font-size: 13px; opacity: 0.9; }
+    main { max-width: 1020px; margin: 24px auto; padding: 0 16px 40px; }
     .card {
-      background: var(--panel);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 18px;
-      margin-bottom: 18px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(10, 30, 60, 0.05);
     }
-    .grid-2 {
+    h2 { margin: 0 0 14px; font-size: 18px; color: var(--primary-dark); }
+    .grid-3 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
+      align-items: end;
     }
-    .grid-3 {
+    .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 12px;
     }
-    label {
-      display: block;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    input, select, textarea {
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    input, textarea, select {
       width: 100%;
-      padding: 9px 10px;
-      border-radius: 7px;
+      padding: 10px 12px;
       border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 0.92rem;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #fff;
     }
     button {
-      cursor: pointer;
-      border: 0;
-      border-radius: 7px;
-      padding: 9px 14px;
-      font-weight: 600;
-      font-size: 0.88rem;
-      background: var(--accent);
-      color: #082f49;
-    }
-    button.secondary {
-      background: #334155;
-      color: var(--text);
-    }
-    button.ok {
-      background: var(--ok);
-      color: #052e16;
-    }
-    button.bad {
-      background: var(--bad);
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      background: var(--primary);
       color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
     }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-      margin-top: 10px;
-    }
-    th, td {
-      text-align: left;
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-    }
-    th { color: var(--muted); font-weight: 600; }
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 700;
-      background: rgba(245, 158, 11, 0.18);
-      color: var(--warn);
-    }
-    .status-line {
-      margin-top: 10px;
-      font-size: 0.86rem;
-      color: var(--muted);
-      min-height: 1.2em;
-    }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #475569; }
+    button.approve { background: var(--ok); padding: 6px 12px; font-size: 13px; }
+    button.reject { background: var(--err); padding: 6px 12px; font-size: 13px; }
+    .status-line { margin-top: 10px; font-size: 13px; font-weight: 600; }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
     .hidden { display: none; }
-    pre {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      overflow: auto;
-      max-height: 260px;
-      font-size: 0.8rem;
-      color: #cbd5e1;
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+    th { background: #f0f4fa; color: var(--primary-dark); }
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
     }
+    .badge.pending { background: #fef3c7; color: #92400e; }
+    .badge.confirmed { background: #dcfce7; color: #166534; }
+    .badge.rejected { background: #fee2e2; color: #991b1b; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div>
-        <h1>Apply Admin &amp; Estimate Export</h1>
-        <div class="sub">Pending payments stay unsubmitted &amp; email-silent until admin confirms or rejects.</div>
-      </div>
-      <div id="sessionBar" class="row-actions hidden">
-        <span id="adminIdentity" class="sub" style="align-self:center;"></span>
-        <button id="logoutBtn" class="secondary" type="button">Sign Out</button>
-      </div>
-    </header>
+  <header>
+    <h1>Apply Admin &amp; Estimate Export</h1>
+    <div class="sub">Direct admin console — authenticate with Username &amp; Password only.</div>
+  </header>
 
-    <!-- 1. Admin Login -->
+  <main>
     <section id="loginCard" class="card">
       <h2>Admin Sign In</h2>
       <form id="loginForm" class="grid-3">
         <div>
-          <label for="apiBase">Backend API Base</label>
-          <input id="apiBase" type="url" value="https://powerez.in/com" required />
+          <label for="adminUser">Username</label>
+          <input id="adminUser" type="text" autocomplete="username" placeholder="Enter admin username" required />
         </div>
         <div>
-          <label for="adminUser">Admin Username</label>
-          <input id="adminUser" type="text" autocomplete="username" required />
+          <label for="adminPass">Password</label>
+          <input id="adminPass" type="password" autocomplete="current-password" placeholder="Enter admin password" required />
         </div>
         <div>
-          <label for="adminPass">Admin Password</label>
-          <input id="adminPass" type="password" autocomplete="current-password" required />
+          <button id="loginBtn" type="submit">Login as Admin</button>
         </div>
       </form>
-      <div class="row-actions" style="margin-top:12px;">
-        <button id="loginBtn" type="button">Login as Admin</button>
-      </div>
       <div id="loginStatus" class="status-line"></div>
     </section>
 
-    <!-- 2. Authenticated Admin Workspace -->
-    <div id="workspace" class="hidden">
-      <!-- Pending Payments Queue -->
+    <div id="adminWorkspace" class="hidden">
       <section class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-          <h2>Pending Payments Awaiting Decision</h2>
-          <button id="refreshBtn" class="secondary" type="button">Refresh Queue</button>
+        <div class="topbar">
+          <div>
+            <h2 style="margin:0;">Pending Payments Awaiting Decision</h2>
+            <div style="font-size:12px;color:var(--muted);">Manage records locally without external API dependency</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="addRecordBtn" type="button" class="secondary">+ Add Payment Record</button>
+            <button id="logoutBtn" type="button" class="secondary">Logout</button>
+          </div>
         </div>
-        <div class="sub">Confirming marks payment/application ready, triggers user confirmation flow &amp; email. Rejecting marks failed/rejected &amp; sends rejection email.</div>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Reference / ID</th>
-                <th>Applicant</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="paymentsBody">
-              <tr><td colspan="5" class="sub">No pending items loaded yet.</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div id="queueStatus" class="status-line"></div>
+
+        <form id="newRecordForm" class="grid-3 hidden" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+          <div>
+            <label for="recRef">Reference ID</label>
+            <input id="recRef" type="text" placeholder="e.g. TXN-2026-001" required />
+          </div>
+          <div>
+            <label for="recName">Applicant Name</label>
+            <input id="recName" type="text" placeholder="Full Name" required />
+          </div>
+          <div>
+            <label for="recEmail">Email</label>
+            <input id="recEmail" type="email" placeholder="applicant@example.com" />
+          </div>
+          <div>
+            <label for="recAmount">Amount (₹)</label>
+            <input id="recAmount" type="number" placeholder="2200" required />
+          </div>
+          <div>
+            <button type="submit">Save to Queue</button>
+          </div>
+        </form>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Applicant</th>
+              <th>Email</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="paymentsBody"></tbody>
+        </table>
       </section>
 
-      <!-- Unit Estimate to Standalone HTML -->
       <section class="card">
-        <h2>Convert Unit Estimate to Standalone HTML</h2>
-        <div class="grid-3">
+        <h2>Unit Estimate to Standalone HTML Export</h2>
+        <div class="grid-2">
           <div>
-            <label for="estTitle">Estimate / Project Title</label>
-            <input id="estTitle" type="text" value="Solar Unit Estimate" />
+            <label for="estRef">Application / Estimate Reference</label>
+            <input id="estRef" type="text" placeholder="e.g. EST-2026-104" />
           </div>
           <div>
-            <label for="estClient">Customer / Reference</label>
-            <input id="estClient" type="text" value="Applicant Estimate" />
+            <label for="estClient">Customer / Site Name</label>
+            <input id="estClient" type="text" placeholder="e.g. Station EV Charging Hub" />
           </div>
           <div>
-            <label for="estCurrency">Currency Symbol</label>
-            <input id="estCurrency" type="text" value="₹" />
+            <label for="estCapacity">Sanctioned Load / Capacity (kW)</label>
+            <input id="estCapacity" type="text" placeholder="e.g. 60 kW DC Fast Charger" />
           </div>
           <div>
-            <label for="estUnits">Units (kW / Qty)</label>
-            <input id="estUnits" type="number" step="0.1" min="0" value="3" />
-          </div>
-          <div>
-            <label for="estRate">Rate per Unit</label>
-            <input id="estRate" type="number" step="0.01" min="0" value="55000" />
-          </div>
-          <div>
-            <label for="estTaxPct">Tax / GST (%)</label>
-            <input id="estTaxPct" type="number" step="0.1" min="0" value="18" />
+            <label for="estAmount">Total Estimate Amount (₹)</label>
+            <input id="estAmount" type="text" placeholder="e.g. 1,45,000" />
           </div>
         </div>
         <div style="margin-top:12px;">
-          <label for="estNotes">Notes / Scope</label>
-          <textarea id="estNotes" rows="2">Includes equipment, installation, and standard documentation terms.</textarea>
+          <label for="estNotes">Scope &amp; Technical Notes</label>
+          <textarea id="estNotes" rows="3" placeholder="Charger unit, cabling, earthing, civil work, and commissioning details..."></textarea>
         </div>
-        <div class="row-actions" style="margin-top:12px;">
-          <button id="genHtmlBtn" type="button">Generate Standalone HTML</button>
-          <button id="downloadHtmlBtn" class="secondary" type="button" disabled>Download estimate.html</button>
+        <div style="margin-top:12px;">
+          <label for="customSvgInput">Custom Logo &amp; Watermark SVG (Optional — paste &lt;svg&gt;...&lt;/svg&gt; to override default)</label>
+          <textarea id="customSvgInput" rows="2" placeholder="<svg viewBox='0 0 120 120'>...</svg>"></textarea>
         </div>
-        <div id="estStatus" class="status-line"></div>
-        <pre id="htmlPreview" class="hidden"></pre>
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+          <button id="exportHtmlBtn" type="button">Download Standalone HTML</button>
+        </div>
+        <div id="exportStatus" class="status-line"></div>
       </section>
     </div>
-  </div>
+  </main>
 
   <script>
-    const state = {
-      token: sessionStorage.getItem("admin_token") || "",
-      apiBase: sessionStorage.getItem("admin_api_base") || "https://powerez.in/com",
-      user: sessionStorage.getItem("admin_user") || "",
-      generatedHtml: ""
-    };
+    const EXPECTED_USER = "Mylovetoo@12";
+    const EXPECTED_PASS_SHA256 = "f1e53f8603d5cf697b3411bf6f90a2c2f118f4b5b0eb83648b77deb6e8b91928";
+    const SESSION_KEY = "ezapply_admin_session_v1";
+    const RECORDS_KEY = "ezapply_admin_records_v1";
+    const SVG_KEY = "ezapply_brand_svg_v1";
 
-    const $ = (id) => document.getElementById(id);
+    const DEFAULT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%">
+      <circle cx="60" cy="60" r="54" fill="none" stroke="#073763" stroke-width="6"/>
+      <polygon points="66,22 36,66 58,66 52,98 84,54 62,54" fill="#0b5394"/>
+    </svg>`;
 
-    function setAuthenticated(isAuthed) {
-      $("loginCard").classList.toggle("hidden", isAuthed);
-      $("workspace").classList.toggle("hidden", !isAuthed);
-      $("sessionBar").classList.toggle("hidden", !isAuthed);
-      $("adminIdentity").textContent = isAuthed ? `Signed in: ${state.user}` : "";
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
 
-    async function apiFetch(path, options = {}) {
-      const base = $("apiBase").value.trim().replace(/\/+$/, "");
-      const headers = {
-        "Content-Type": "application/json",
-        ...(options.headers || {})
-      };
-      if (state.token) {
-        headers["Authorization"] = `Bearer ${state.token}`;
-      }
-      const res = await fetch(`${base}${path}`, {
-        ...options,
-        headers,
-        credentials: "include"
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.message || data.error || `HTTP ${res.status}`);
-      }
-      return data;
+    function loadRecords() {
+      try { return JSON.parse(localStorage.getItem(RECORDS_KEY) || "[]"); } catch { return []; }
     }
 
-    $("loginBtn").addEventListener("click", async () => {
-      const username = $("adminUser").value.trim();
-      const password = $("adminPass").value;
-      if (!username || !password) {
-        $("loginStatus").textContent = "Enter both admin username and password.";
+    function saveRecords(items) {
+      localStorage.setItem(RECORDS_KEY, JSON.stringify(items));
+    }
+
+    function esc(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function renderRecords() {
+      const tbody = document.getElementById("paymentsBody");
+      const items = loadRecords();
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">No records in queue. Click "+ Add Payment Record" to add one.</td></tr>';
         return;
       }
-      $("loginBtn").disabled = true;
-      $("loginStatus").textContent = "Authenticating...";
-      try {
-        const data = await apiFetch("/admin/login", {
-          method: "POST",
-          body: JSON.stringify({ username, password })
-        });
-        state.token = data.token || "";
-        state.user = data.username || username;
-        state.apiBase = $("apiBase").value.trim().replace(/\/+$/, "");
-        sessionStorage.setItem("admin_token", state.token);
-        sessionStorage.setItem("admin_api_base", state.apiBase);
-        sessionStorage.setItem("admin_user", state.user);
-        $("adminPass").value = "";
+      tbody.innerHTML = items.map((item, idx) => `
+        <tr>
+          <td><strong>${esc(item.reference)}</strong></td>
+          <td>${esc(item.customerName)}</td>
+          <td>${esc(item.email || "-")}</td>
+          <td>₹${esc(item.amount)}</td>
+          <td><span class="badge ${esc(item.status)}">${esc(item.status)}</span></td>
+          <td>
+            ${item.status === "pending"
+              ? `<button class="approve" onclick="decideRecord(${idx}, 'confirmed')">Approve</button>
+                 <button class="reject" onclick="decideRecord(${idx}, 'rejected')">Reject</button>`
+              : `<button class="secondary" style="padding:5px 10px;font-size:12px;" onclick="removeRecord(${idx})">Remove</button>`
+            }
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    window.decideRecord = function(idx, status) {
+      const items = loadRecords();
+      if (!items[idx]) return;
+      items[idx].status = status;
+      saveRecords(items);
+      renderRecords();
+    };
+
+    window.removeRecord = function(idx) {
+      const items = loadRecords();
+      items.splice(idx, 1);
+      saveRecords(items);
+      renderRecords();
+    };
+
+    function setAuthenticated(isAuth) {
+      document.getElementById("loginCard").classList.toggle("hidden", isAuth);
+      document.getElementById("adminWorkspace").classList.toggle("hidden", !isAuth);
+      if (isAuth) {
+        renderRecords();
+        const savedSvg = localStorage.getItem(SVG_KEY);
+        if (savedSvg) document.getElementById("customSvgInput").value = savedSvg;
+      }
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("loginStatus");
+      const user = document.getElementById("adminUser").value.trim();
+      const pass = document.getElementById("adminPass").value;
+      const hash = await sha256Hex(pass);
+
+      if (user === EXPECTED_USER && hash === EXPECTED_PASS_SHA256) {
+        sessionStorage.setItem(SESSION_KEY, "1");
+        statusEl.textContent = "";
         setAuthenticated(true);
-        await loadPendingPayments();
-      } catch (err) {
-        $("loginStatus").textContent = `Login failed: ${err.message}`;
-      } finally {
-        $("loginBtn").disabled = false;
+      } else {
+        statusEl.className = "status-line err";
+        statusEl.textContent = "Invalid username or password.";
       }
     });
 
-    $("logoutBtn").addEventListener("click", () => {
-      state.token = "";
-      state.user = "";
-      sessionStorage.removeItem("admin_token");
-      sessionStorage.removeItem("admin_user");
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      sessionStorage.removeItem(SESSION_KEY);
       setAuthenticated(false);
     });
 
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+    document.getElementById("addRecordBtn").addEventListener("click", () => {
+      document.getElementById("newRecordForm").classList.toggle("hidden");
+    });
 
-    async function loadPendingPayments() {
-      $("queueStatus").textContent = "Loading pending payments...";
-      try {
-        const data = await apiFetch("/admin/payments/pending");
-        const list = Array.isArray(data) ? data : (data.items || data.payments || []);
-        if (!list.length) {
-          $("paymentsBody").innerHTML = '<tr><td colspan="5" class="sub">No pending payments right now.</td></tr>';
-          $("queueStatus").textContent = "Queue up to date (0 pending).";
-          return;
-        }
-        $("paymentsBody").innerHTML = list.map((item) => {
-          const id = item.id ?? item.reference ?? "";
-          const ref = item.reference ?? id;
-          const applicant = item.customerName || item.email || item.phone || "Applicant";
-          const amount = item.amount ?? "";
-          const status = item.status || "pending";
-          return `
-            <tr>
-              <td><strong>${escapeHtml(ref)}</strong></td>
-              <td>${escapeHtml(applicant)}</td>
-              <td>${escapeHtml(amount)}</td>
-              <td><span class="badge">${escapeHtml(status)}</span></td>
-              <td>
-                <div class="row-actions">
-                  <button class="ok" type="button" onclick="decidePayment('${escapeHtml(id)}', 'confirm')">Confirm</button>
-                  <button class="bad" type="button" onclick="decidePayment('${escapeHtml(id)}', 'reject')">Reject</button>
-                </div>
-              </td>
-            </tr>
-          `;
-        }).join("");
-        $("queueStatus").textContent = `Loaded ${list.length} pending item(s).`;
-      } catch (err) {
-        $("queueStatus").textContent = `Could not load queue: ${err.message}`;
+    document.getElementById("newRecordForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const items = loadRecords();
+      items.unshift({
+        reference: document.getElementById("recRef").value.trim(),
+        customerName: document.getElementById("recName").value.trim(),
+        email: document.getElementById("recEmail").value.trim(),
+        amount: document.getElementById("recAmount").value.trim(),
+        status: "pending"
+      });
+      saveRecords(items);
+      e.target.reset();
+      e.target.classList.add("hidden");
+      renderRecords();
+    });
+
+    document.getElementById("exportHtmlBtn").addEventListener("click", () => {
+      const ref = document.getElementById("estRef").value.trim() || "ESTIMATE";
+      const client = document.getElementById("estClient").value.trim() || "Applicant";
+      const capacity = document.getElementById("estCapacity").value.trim() || "-";
+      const amount = document.getElementById("estAmount").value.trim() || "-";
+      const notes = document.getElementById("estNotes").value.trim() || "Standard EV infrastructure installation estimate.";
+      const rawSvg = document.getElementById("customSvgInput").value.trim();
+
+      if (rawSvg && rawSvg.includes("<svg")) {
+        localStorage.setItem(SVG_KEY, rawSvg);
       }
-    }
+      const brandSvg = (rawSvg && rawSvg.includes("<svg")) ? rawSvg : (localStorage.getItem(SVG_KEY) || DEFAULT_SVG);
 
-    window.decidePayment = async (id, action) => {
-      if (!id) return;
-      const endpoint = action === "confirm"
-        ? `/admin/payments/${encodeURIComponent(id)}/confirm`
-        : `/admin/payments/${encodeURIComponent(id)}/reject`;
-      $("queueStatus").textContent = `Processing ${action} for ${id}...`;
-      try {
-        await apiFetch(endpoint, { method: "POST", body: JSON.stringify({ id }) });
-        $("queueStatus").textContent = action === "confirm"
-          ? `Confirmed ${id}: application unlocked & approval email triggered.`
-          : `Rejected ${id}: marked failed/rejected & rejection email triggered.`;
-        await loadPendingPayments();
-      } catch (err) {
-        $("queueStatus").textContent = `Action failed (${action}): ${err.message}`;
-      }
-    };
-
-    $("refreshBtn").addEventListener("click", loadPendingPayments);
-
-    $("genHtmlBtn").addEventListener("click", () => {
-      const title = escapeHtml($("estTitle").value.trim() || "Unit Estimate");
-      const client = escapeHtml($("estClient").value.trim() || "Customer");
-      const cur = escapeHtml($("estCurrency").value.trim() || "₹");
-      const units = Number($("estUnits").value || 0);
-      const rate = Number($("estRate").value || 0);
-      const taxPct = Number($("estTaxPct").value || 0);
-      const notes = escapeHtml($("estNotes").value.trim());
-
-      const subtotal = units * rate;
-      const taxAmt = subtotal * (taxPct / 100);
-      const grandTotal = subtotal + taxAmt;
-
-      state.generatedHtml = `<!doctype html>
+      const htmlDoc = `<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${title}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 32px; color: #0f172a; }
-    .box { max-width: 680px; margin: auto; border: 1px solid #cbd5e1; border-radius: 10px; padding: 24px; }
-    h1 { margin: 0 0 8px; font-size: 1.5rem; }
-    .meta { color: #475569; margin-bottom: 20px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 8px; text-align: left; }
-    .num { text-align: right; }
-    .total { font-weight: 700; font-size: 1.1rem; }
-  </style>
+<meta charset="UTF-8" />
+<title>Unit Estimate - ${esc(ref)}</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f7fb;
+    margin: 0;
+    padding: 32px 16px;
+    color: #1b2430;
+  }
+  .estimate-box {
+    position: relative;
+    overflow: hidden;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 32px;
+    background: #ffffff;
+    border: 2px solid #073763;
+    border-radius: 10px;
+  }
+  .watermark-layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.10;
+    pointer-events: none;
+    z-index: 0;
+    padding: 24px;
+  }
+  .watermark-layer svg {
+    width: 100%;
+    height: 100%;
+    max-width: 520px;
+    max-height: 520px;
+    object-fit: contain;
+  }
+  .content-layer {
+    position: relative;
+    z-index: 1;
+  }
+  .doc-header {
+    text-align: center;
+    border-bottom: 2px solid #d0d7de;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+  }
+  .header-logo {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .header-logo svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  h1 { color: #073763; margin: 0 0 6px; font-size: 22px; }
+  .meta { margin: 0; font-size: 13px; color: #5a6778; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; background: rgba(255,255,255,0.65); }
+  th, td { border: 1px solid #c6d1de; padding: 11px 12px; text-align: left; font-size: 14px; }
+  th { background: rgba(240, 244, 250, 0.85); width: 35%; color: #083b68; }
+</style>
 </head>
 <body>
-  <div class="box">
-    <h1>${title}</h1>
-    <div class="meta">Prepared for: ${client}</div>
-    <table>
-      <thead>
-        <tr><th>Item</th><th class="num">Units</th><th class="num">Unit Rate</th><th class="num">Amount</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Estimated Units</td>
-          <td class="num">${units}</td>
-          <td class="num">${cur}${rate.toLocaleString("en-IN")}</td>
-          <td class="num">${cur}${subtotal.toLocaleString("en-IN")}</td>
-        </tr>
-        <tr>
-          <td colspan="3">Tax (${taxPct}%)</td>
-          <td class="num">${cur}${taxAmt.toLocaleString("en-IN")}</td>
-        </tr>
-        <tr class="total">
-          <td colspan="3">Total Estimate</td>
-          <td class="num">${cur}${grandTotal.toLocaleString("en-IN")}</td>
-        </tr>
-      </tbody>
-    </table>
-    <p><strong>Notes:</strong> ${notes}</p>
+  <div class="estimate-box">
+    <div class="watermark-layer" aria-hidden="true">
+      ${brandSvg}
+    </div>
+    <div class="content-layer">
+      <div class="doc-header">
+        <div class="header-logo">${brandSvg}</div>
+        <h1>EV Infrastructure Unit Estimate</h1>
+        <p class="meta">Generated on ${new Date().toLocaleDateString("en-IN")}</p>
+      </div>
+      <table>
+        <tr><th>Estimate Reference</th><td>${esc(ref)}</td></tr>
+        <tr><th>Customer / Site</th><td>${esc(client)}</td></tr>
+        <tr><th>Sanctioned Capacity</th><td>${esc(capacity)}</td></tr>
+        <tr><th>Estimated Cost</th><td>₹ ${esc(amount)}</td></tr>
+        <tr><th>Technical Scope</th><td>${esc(notes)}</td></tr>
+      </table>
+    </div>
   </div>
 </body>
 </html>`;
 
-      $("htmlPreview").textContent = state.generatedHtml;
-      $("htmlPreview").classList.remove("hidden");
-      $("downloadHtmlBtn").disabled = false;
-      $("estStatus").textContent = "Standalone HTML generated. Ready to download or push as apply/admin/index.html.";
-    });
-
-    $("downloadHtmlBtn").addEventListener("click", () => {
-      if (!state.generatedHtml) return;
-      const blob = new Blob([state.generatedHtml], { type: "text/html;charset=utf-8" });
+      const blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "estimate.html";
+      a.download = `${ref.replace(/[^a-zA-Z0-9_-]/g, "_")}.html`;
       a.click();
       URL.revokeObjectURL(url);
+
+      const exportStatus = document.getElementById("exportStatus");
+      exportStatus.className = "status-line ok";
+      exportStatus.textContent = `Exported ${a.download} successfully.`;
     });
 
-    if (state.token) {
-      $("apiBase").value = state.apiBase;
+    if (sessionStorage.getItem(SESSION_KEY) === "1") {
       setAuthenticated(true);
-      loadPendingPayments();
-    } else {
-      setAuthenticated(false);
     }
   </script>
 </body>
