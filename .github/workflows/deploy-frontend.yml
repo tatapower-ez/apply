@@ -34,7 +34,13 @@ jobs:
           VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/apply/' }}
       - name: Add GitHub Pages SPA fallback
         run: cp dist/client/index.html dist/client/404.html
-      - name: Upload Pages artifact
+      - name: Include standalone admin console
+        run: |
+          if [ -f apply/admin/index.html ]; then
+            mkdir -p dist/client/apply/admin
+            cp apply/admin/index.html dist/client/apply/admin/index.html
+          fi
+- name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist/client
