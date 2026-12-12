@@ -33,6 +33,7 @@ function PayPage() {
   const [utrInput, setUtrInput] = useState("");
   const [emailInput, setEmailInput] = useState("");
   const [pendingApproval, setPendingApproval] = useState(false);
+  const [trackedRef, setTrackedRef] = useState(reference);
   const [submittingUtr, setSubmittingUtr] = useState(false);
   const [pdfLang, setPdfLang] = useState<Lang>(() => {
     try {
@@ -43,8 +44,8 @@ function PayPage() {
   });
 
   const status = useQuery({
-    queryKey: ["application-status", reference],
-    queryFn: () => getApplicationStatus(reference),
+    queryKey: ["application-status", trackedRef],
+    queryFn: () => getApplicationStatus(trackedRef),
     refetchInterval: (q) => (q.state.data?.status === "paid" ? false : 5000),
     retry: false,
   });
@@ -116,11 +117,11 @@ function PayPage() {
 
     setSubmittingUtr(true);
     try {
-      await fetch(`${API_BASE}/api/payments/utr`, {
+      const resp = await fetch(`${API_BASE}/api/payments/utr`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          reference,
+          reference: trackedRef,
           utr,
           email,
           amount: amountRupees,
@@ -130,6 +131,10 @@ function PayPage() {
           status: "pending_admin_approval",
         }),
       }).catch(() => null);
+      const data = resp && resp.ok ? await resp.json().catch(() => null) : null;
+      if (data?.reference) {
+        setTrackedRef(data.reference);
+      }
 
       try {
         localStorage.setItem(

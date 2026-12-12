@@ -3,453 +3,162 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Apply Admin Console</title>
+  <title>Admin Approval Console | EV Infrastructure</title>
   <style>
-    :root {
-      --bg: #f4f7fb;
-      --card: #ffffff;
-      --primary: #0b4f8a;
-      --primary-dark: #083b68;
-      --text: #1b2430;
-      --muted: #5a6778;
-      --border: #d8e1ec;
-      --ok: #137333;
-      --err: #c5221f;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-    header {
-      background: linear-gradient(135deg, #073763, #0b5394);
-      color: #fff;
-      padding: 20px 24px;
-    }
-    header h1 { margin: 0 0 6px; font-size: 22px; }
-    header .sub { font-size: 13px; opacity: 0.9; }
-    main { max-width: 1020px; margin: 24px auto; padding: 0 16px 40px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 2px 6px rgba(10, 30, 60, 0.05);
-    }
-    h2 { margin: 0 0 14px; font-size: 18px; color: var(--primary-dark); }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-      align-items: end;
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 12px;
-    }
-    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
-    input, textarea, select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 14px;
-      background: #fff;
-    }
-    button {
-      padding: 10px 16px;
-      border: none;
-      border-radius: 6px;
-      background: var(--primary);
-      color: #fff;
-      font-weight: 600;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    button:hover { background: var(--primary-dark); }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 24px; }
+    .wrap { max-width: 1040px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(15,23,42,.05); }
+    h1 { margin: 0 0 6px; color: #073763; font-size: 22px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    button { padding: 9px 16px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; background: #073763; color: #fff; }
+    button.approve { background: #16a34a; }
     button.secondary { background: #475569; }
-    button.approve { background: var(--ok); padding: 6px 12px; font-size: 13px; }
-    button.reject { background: var(--err); padding: 6px 12px; font-size: 13px; }
-    .status-line { margin-top: 10px; font-size: 13px; font-weight: 600; }
-    .ok { color: var(--ok); }
-    .err { color: var(--err); }
-    .hidden { display: none; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
-    th { background: #f0f4fa; color: var(--primary-dark); }
-    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .badge {
-      display: inline-block; padding: 3px 8px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; text-transform: uppercase;
-    }
-    .badge.pending { background: #fef3c7; color: #92400e; }
-    .badge.confirmed { background: #dcfce7; color: #166534; }
-    .badge.rejected { background: #fee2e2; color: #991b1b; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 8px; text-align: left; }
+    th { background: #f8fafc; color: #334155; }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .pending { background: #fef3c7; color: #92400e; }
+    .paid { background: #dcfce7; color: #166534; }
+    .msg { margin-top: 10px; font-size: 13px; font-weight: 600; }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Apply Admin &amp; Estimate Export</h1>
-    <div class="sub">Direct admin console — authenticate with Username &amp; Password only.</div>
-  </header>
-
-  <main>
-    <section id="loginCard" class="card">
-      <h2>Admin Sign In</h2>
-      <form id="loginForm" class="grid-3">
-        <div>
-          <label for="adminUser">Username</label>
-          <input id="adminUser" type="text" autocomplete="username" placeholder="Enter admin username" required />
-        </div>
-        <div>
-          <label for="adminPass">Password</label>
-          <input id="adminPass" type="password" autocomplete="current-password" placeholder="Enter admin password" required />
-        </div>
-        <div>
-          <button id="loginBtn" type="submit">Login as Admin</button>
-        </div>
-      </form>
-      <div id="loginStatus" class="status-line"></div>
-    </section>
-
-    <div id="adminWorkspace" class="hidden">
-      <section class="card">
-        <div class="topbar">
-          <div>
-            <h2 style="margin:0;">Pending Payments Awaiting Decision</h2>
-            <div style="font-size:12px;color:var(--muted);">Manage records locally without external API dependency</div>
-          </div>
-          <div style="display:flex;gap:8px;">
-            <button id="addRecordBtn" type="button" class="secondary">+ Add Payment Record</button>
-            <button id="logoutBtn" type="button" class="secondary">Logout</button>
-          </div>
-        </div>
-
-        <form id="newRecordForm" class="grid-3 hidden" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
-          <div>
-            <label for="recRef">Reference ID</label>
-            <input id="recRef" type="text" placeholder="e.g. TXN-2026-001" required />
-          </div>
-          <div>
-            <label for="recName">Applicant Name</label>
-            <input id="recName" type="text" placeholder="Full Name" required />
-          </div>
-          <div>
-            <label for="recEmail">Email</label>
-            <input id="recEmail" type="email" placeholder="applicant@example.com" />
-          </div>
-          <div>
-            <label for="recAmount">Amount (₹)</label>
-            <input id="recAmount" type="number" placeholder="2200" required />
-          </div>
-          <div>
-            <button type="submit">Save to Queue</button>
-          </div>
-        </form>
-
-        <table>
-          <thead>
-            <tr>
-              <th>Reference</th>
-              <th>Applicant</th>
-              <th>Email</th>
-              <th>Amount</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="paymentsBody"></tbody>
-        </table>
-      </section>
-
-      <section class="card">
-        <h2>Unit Estimate to Standalone HTML Export</h2>
-        <div class="grid-2">
-          <div>
-            <label for="estRef">Application / Estimate Reference</label>
-            <input id="estRef" type="text" placeholder="e.g. EST-2026-104" />
-          </div>
-          <div>
-            <label for="estClient">Customer / Site Name</label>
-            <input id="estClient" type="text" placeholder="e.g. Station EV Charging Hub" />
-          </div>
-          <div>
-            <label for="estCapacity">Sanctioned Load / Capacity (kW)</label>
-            <input id="estCapacity" type="text" placeholder="e.g. 60 kW DC Fast Charger" />
-          </div>
-          <div>
-            <label for="estAmount">Total Estimate Amount (₹)</label>
-            <input id="estAmount" type="text" placeholder="e.g. 1,45,000" />
-          </div>
-        </div>
-        <div style="margin-top:12px;">
-          <label for="estNotes">Scope &amp; Technical Notes</label>
-          <textarea id="estNotes" rows="3" placeholder="Charger unit, cabling, earthing, civil work, and commissioning details..."></textarea>
-        </div>
-        <div style="margin-top:12px;">
-          <label for="customSvgInput">Custom Logo &amp; Watermark SVG (Paste &lt;svg&gt;...&lt;/svg&gt;)</label>
-          <textarea id="customSvgInput" rows="2" placeholder="<svg viewBox='0 0 120 120'>...</svg>"></textarea>
-        </div>
-        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
-          <button id="exportHtmlBtn" type="button">Download Standalone HTML</button>
-        </div>
-        <div id="exportStatus" class="status-line"></div>
-      </section>
+  <div class="wrap">
+    <div class="card">
+      <h1>EV Infrastructure — Admin Payment &amp; Application Approval</h1>
+      <p style="margin:0;color:#475569;font-size:14px;">Approve UPI UTR submissions to unlock the 3-language EVCI-01 PDF and dispatch <code>application-received-email.html</code>.</p>
     </div>
-  </main>
 
-  <script>
-    const EXPECTED_USER = "Mylovetoo@12";
-    const EXPECTED_PASS_SHA256 = "f1e53f8603d5cf697b3411bf6f90a2c2f118f4b5b0eb83648b77deb6e8b91928";
-    const SESSION_KEY = "ezapply_admin_session_v1";
-    const RECORDS_KEY = "ezapply_admin_records_v1";
-    const SVG_KEY = "ezapply_brand_svg_v1";
-
-    const DEFAULT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%">
-      <circle cx="60" cy="60" r="54" fill="none" stroke="#073763" stroke-width="6"/>
-      <polygon points="66,22 36,66 58,66 52,98 84,54 62,54" fill="#0b5394"/>
-    </svg>`;
-
-    async function sha256Hex(text) {
-      const data = new TextEncoder().encode(text);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
-    }
-
-    function loadRecords() {
-      try { return JSON.parse(localStorage.getItem(RECORDS_KEY) || "[]"); } catch { return []; }
-    }
-
-    function saveRecords(items) {
-      localStorage.setItem(RECORDS_KEY, JSON.stringify(items));
-    }
-
-    function esc(str) {
-      return String(str || "").replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
-
-    function renderRecords() {
-      const tbody = document.getElementById("paymentsBody");
-      const items = loadRecords();
-      if (!items.length) {
-        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">No records in queue. Click "+ Add Payment Record" to add one.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = items.map((item, idx) => `
-        <tr>
-          <td><strong>${esc(item.reference)}</strong></td>
-          <td>${esc(item.customerName)}</td>
-          <td>${esc(item.email || "-")}</td>
-          <td>₹${esc(item.amount)}</td>
-          <td><span class="badge ${esc(item.status)}">${esc(item.status)}</span></td>
-          <td>
-            ${item.status === "pending"
-              ? `<button class="approve" onclick="decideRecord(${idx}, 'confirmed')">Approve</button>
-                 <button class="reject" onclick="decideRecord(${idx}, 'rejected')">Reject</button>`
-              : `<button class="secondary" style="padding:5px 10px;font-size:12px;" onclick="removeRecord(${idx})">Remove</button>`
-            }
-          </td>
-        </tr>
-      `).join("");
-    }
-
-    window.decideRecord = function(idx, status) {
-      const items = loadRecords();
-      if (!items[idx]) return;
-      items[idx].status = status;
-      saveRecords(items);
-      renderRecords();
-    };
-
-    window.removeRecord = function(idx) {
-      const items = loadRecords();
-      items.splice(idx, 1);
-      saveRecords(items);
-      renderRecords();
-    };
-
-    function setAuthenticated(isAuth) {
-      document.getElementById("loginCard").classList.toggle("hidden", isAuth);
-      document.getElementById("adminWorkspace").classList.toggle("hidden", !isAuth);
-      if (isAuth) {
-        renderRecords();
-        const savedSvg = localStorage.getItem(SVG_KEY);
-        if (savedSvg) document.getElementById("customSvgInput").value = savedSvg;
-      }
-    }
-
-    document.getElementById("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const statusEl = document.getElementById("loginStatus");
-      const user = document.getElementById("adminUser").value.trim();
-      const pass = document.getElementById("adminPass").value;
-      const hash = await sha256Hex(pass);
-
-      if (user === EXPECTED_USER && hash === EXPECTED_PASS_SHA256) {
-        sessionStorage.setItem(SESSION_KEY, "1");
-        statusEl.textContent = "";
-        setAuthenticated(true);
-      } else {
-        statusEl.className = "status-line err";
-        statusEl.textContent = "Invalid username or password.";
-      }
-    });
-
-    document.getElementById("logoutBtn").addEventListener("click", () => {
-      sessionStorage.removeItem(SESSION_KEY);
-      setAuthenticated(false);
-    });
-
-    document.getElementById("addRecordBtn").addEventListener("click", () => {
-      document.getElementById("newRecordForm").classList.toggle("hidden");
-    });
-
-    document.getElementById("newRecordForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const items = loadRecords();
-      items.unshift({
-        reference: document.getElementById("recRef").value.trim(),
-        customerName: document.getElementById("recName").value.trim(),
-        email: document.getElementById("recEmail").value.trim(),
-        amount: document.getElementById("recAmount").value.trim(),
-        status: "pending"
-      });
-      saveRecords(items);
-      e.target.reset();
-      e.target.classList.add("hidden");
-      renderRecords();
-    });
-
-    document.getElementById("exportHtmlBtn").addEventListener("click", () => {
-      const ref = document.getElementById("estRef").value.trim() || "ESTIMATE";
-      const client = document.getElementById("estClient").value.trim() || "Applicant";
-      const capacity = document.getElementById("estCapacity").value.trim() || "-";
-      const amount = document.getElementById("estAmount").value.trim() || "-";
-      const notes = document.getElementById("estNotes").value.trim() || "Standard EV infrastructure installation estimate.";
-      const rawSvg = document.getElementById("customSvgInput").value.trim();
-
-      if (rawSvg && rawSvg.includes("<svg")) {
-        localStorage.setItem(SVG_KEY, rawSvg);
-      }
-      const brandSvg = (rawSvg && rawSvg.includes("<svg")) ? rawSvg : (localStorage.getItem(SVG_KEY) || DEFAULT_SVG);
-
-      const htmlDoc = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<title>Unit Estimate - ${esc(ref)}</title>
-<style>
-  * { box-sizing: border-box; }
-  body {
-    font-family: Arial, sans-serif;
-    background: #f4f7fb;
-    margin: 0;
-    padding: 32px 16px;
-    color: #1b2430;
-  }
-  .estimate-box {
-    position: relative;
-    overflow: hidden;
-    max-width: 780px;
-    margin: 0 auto;
-    padding: 32px;
-    background: #ffffff;
-    border: 2px solid #073763;
-    border-radius: 10px;
-  }
-  .watermark-layer {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    opacity: 0.10;
-    pointer-events: none;
-    z-index: 0;
-    padding: 24px;
-  }
-  .watermark-layer svg {
-    width: 100%;
-    height: 100%;
-    max-width: 520px;
-    max-height: 520px;
-    object-fit: contain;
-  }
-  .content-layer {
-    position: relative;
-    z-index: 1;
-  }
-  .doc-header {
-    text-align: center;
-    border-bottom: 2px solid #d0d7de;
-    padding-bottom: 16px;
-    margin-bottom: 20px;
-  }
-  .header-logo {
-    width: 48px;
-    height: 48px;
-    margin: 0 auto 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .header-logo svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-  h1 { color: #073763; margin: 0 0 6px; font-size: 22px; }
-  .meta { margin: 0; font-size: 13px; color: #5a6778; }
-  table { width: 100%; border-collapse: collapse; margin-top: 16px; background: rgba(255,255,255,0.65); }
-  th, td { border: 1px solid #c6d1de; padding: 11px 12px; text-align: left; font-size: 14px; }
-  th { background: rgba(240, 244, 250, 0.85); width: 35%; color: #083b68; }
-</style>
-</head>
-<body>
-  <div class="estimate-box">
-    <div class="watermark-layer" aria-hidden="true">
-      ${brandSvg}
-    </div>
-    <div class="content-layer">
-      <div class="doc-header">
-        <div class="header-logo">${brandSvg}</div>
-        <h1>EV Infrastructure Unit Estimate</h1>
-        <p class="meta">Generated on ${new Date().toLocaleDateString("en-IN")}</p>
+    <div id="loginBox" class="card">
+      <div class="row">
+        <input id="adminUser" type="text" placeholder="Admin username" />
+        <input id="adminPass" type="password" placeholder="Admin password" />
+        <button onclick="adminLogin()">Sign In</button>
       </div>
+      <div id="loginMsg" class="msg" style="color:#dc2626;"></div>
+    </div>
+
+    <div id="panelBox" class="card" style="display:none;">
+      <div class="row" style="justify-content:space-between;">
+        <strong>Applications &amp; UTR Payment Queue</strong>
+        <div class="row">
+          <button class="secondary" onclick="loadApps()">Refresh</button>
+          <button class="secondary" onclick="logout()">Sign Out</button>
+        </div>
+      </div>
+      <div id="panelMsg" class="msg" style="color:#166534;"></div>
       <table>
-        <tr><th>Estimate Reference</th><td>${esc(ref)}</td></tr>
-        <tr><th>Customer / Site</th><td>${esc(client)}</td></tr>
-        <tr><th>Sanctioned Capacity</th><td>${esc(capacity)}</td></tr>
-        <tr><th>Estimated Cost</th><td>₹ ${esc(amount)}</td></tr>
-        <tr><th>Technical Scope</th><td>${esc(notes)}</td></tr>
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>Email</th>
+            <th>UTR / Details</th>
+            <th>Fee</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="appsBody"></tbody>
       </table>
     </div>
   </div>
-</body>
-</html>`;
 
-      const blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${ref.replace(/[^a-zA-Z0-9_-]/g, "_")}.html`;
-      a.click();
-      URL.revokeObjectURL(url);
+  <script>
+    const API_BASE = "https://powerez.in/com";
+    let token = sessionStorage.getItem("ezapply_admin_token") || "";
 
-      const exportStatus = document.getElementById("exportStatus");
-      exportStatus.className = "status-line ok";
-      exportStatus.textContent = `Exported ${a.download} successfully.`;
-    });
-
-    if (sessionStorage.getItem(SESSION_KEY) === "1") {
-      setAuthenticated(true);
+    function showPanel() {
+      document.getElementById("loginBox").style.display = token ? "none" : "block";
+      document.getElementById("panelBox").style.display = token ? "block" : "none";
+      if (token) loadApps();
     }
+
+    async function adminLogin() {
+      const username = document.getElementById("adminUser").value.trim();
+      const password = document.getElementById("adminPass").value;
+      const msg = document.getElementById("loginMsg");
+      msg.textContent = "Signing in…";
+      try {
+        const res = await fetch(API_BASE + "/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.token) {
+          msg.textContent = data.error || "Invalid credentials";
+          return;
+        }
+        token = data.token;
+        sessionStorage.setItem("ezapply_admin_token", token);
+        msg.textContent = "";
+        showPanel();
+      } catch (e) {
+        msg.textContent = "Backend unreachable: " + e.message;
+      }
+    }
+
+    function logout() {
+      token = "";
+      sessionStorage.removeItem("ezapply_admin_token");
+      showPanel();
+    }
+
+    async function loadApps() {
+      const tbody = document.getElementById("appsBody");
+      const msg = document.getElementById("panelMsg");
+      try {
+        const res = await fetch(API_BASE + "/api/admin/applications", {
+          headers: { "Authorization": "Bearer " + token }
+        });
+        if (res.status === 401) { logout(); return; }
+        const list = await res.json();
+        const items = Array.isArray(list) ? list : (list.items || list.applications || []);
+        tbody.innerHTML = items.map(item => {
+          const isPaid = item.status === "paid";
+          const utr = item.utr || item.data?.utr || item.receiptReference || "-";
+          const email = item.applicantEmail || item.email || item.data?.email || "-";
+          const amt = item.amount ? "₹" + Number(item.amount).toLocaleString("en-IN") : "₹1,188";
+          return `<tr>
+            <td><strong>${item.reference}</strong></td>
+            <td>${email}</td>
+            <td><code>${utr}</code></td>
+            <td>${amt}</td>
+            <td><span class="badge ${isPaid ? "paid" : "pending"}">${isPaid ? "✔ Approved (Paid)" : "Pending Approval"}</span></td>
+            <td>${isPaid ? "Unlocked & Emailed" : `<button class="approve" onclick="approveApp('${item.reference}')">✔ Approve &amp; Send Email</button>`}</td>
+          </tr>`;
+        }).join("") || '<tr><td colspan="6">No applications yet.</td></tr>';
+      } catch (e) {
+        msg.textContent = "Error loading applications: " + e.message;
+      }
+    }
+
+    async function approveApp(reference) {
+      const msg = document.getElementById("panelMsg");
+      msg.textContent = "Approving " + reference + " and dispatching application-received-email.html…";
+      try {
+        const res = await fetch(API_BASE + "/api/admin/payments/confirm", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify({ reference })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.textContent = data.error || "Approval failed";
+          return;
+        }
+        msg.textContent = "✔ Approved " + reference + "! User 3D Approval badge unlocked & confirmation email queued.";
+        loadApps();
+      } catch (e) {
+        msg.textContent = "Error: " + e.message;
+      }
+    }
+
+    showPanel();
   </script>
 </body>
 </html>
