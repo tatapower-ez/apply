@@ -1,4 +1,3 @@
-import { downloadApplicationPdf } from "@/lib/application-pdf";
 import { Link } from "@tanstack/react-router";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
@@ -245,13 +244,17 @@ function ApplicationPage() {
         <button
           type="button"
           className="font-semibold text-primary underline underline-offset-2 disabled:opacity-50"
-          disabled={!fee.data || blankMutation.isPending}
-          onClick={async () => {
-            const ref = `BLANK-${Date.now()}`;
-            await downloadApplicationPdf(ref, null, pdfLang);
+          disabled={blankMutation.isPending}
+          onClick={() => {
+            try { sessionStorage.setItem("ezapply_pdf_lang", pdfLang); } catch {}
+            blankMutation.mutate(undefined, {
+              onError: () => {
+                navigate({ to: "/pay/$reference", params: { reference: `BLANK-${Date.now()}` } });
+              },
+            });
           }}
         >
-          {blankMutation.isPending ? "Preparing PDF…" : "Download Application"}
+          {blankMutation.isPending ? "Opening Payment…" : "Download Application"}
         </button>{" "}
         — pay the fee, then download the blank form to fill in by hand.
         {fee.isError && (
