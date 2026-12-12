@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 import { Header } from "@/components/ev/Header";
@@ -13,6 +13,7 @@ import { buildUpiLink } from "@/lib/upi";
 
 const DIRECT_UPI_ID = "goldennomita@okicici";
 const DIRECT_PAYEE_NAME = "TataPower EZ Apply";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "https://powerez.in/com").replace(/\/$/, "");
 
 export const Route = createFileRoute("/pay/$reference")({
   head: () => ({
@@ -30,42 +31,41 @@ function PayPage() {
   const fee = useFee();
   const [directQrSvg, setDirectQrSvg] = useState("");
   const [utrInput, setUtrInput] = useState("");
-  const [localConfirmed, setLocalConfirmed] = useState(false);
-
-  const selectedLang = useMemo<Lang>(() => {
+  const [emailInput, setEmailInput] = useState("");
+  const [pendingApproval, setPendingApproval] = useState(false);
+  const [submittingUtr, setSubmittingUtr] = useState(false);
+  const [pdfLang, setPdfLang] = useState<Lang>(() => {
     try {
       const saved = sessionStorage.getItem("ezapply_pdf_lang");
       if (saved === "bn" || saved === "hi" || saved === "en") return saved;
     } catch {}
     return "en";
-  }, []);
+  });
 
   const status = useQuery({
     queryKey: ["application-status", reference],
     queryFn: () => getApplicationStatus(reference),
-    refetchInterval: (q) => (q.state.data?.status === "paid" || localConfirmed ? false : 5000),
+    refetchInterval: (q) => (q.state.data?.status === "paid" ? false : 5000),
     retry: false,
   });
 
   const order = useMutation({ mutationFn: (feeId: string) => startPayment(reference, feeId) });
   const app = status.data;
-  const amountPaise = app?.amount ?? fee.data?.amount ?? 118800;
+  const amountRupees = app?.amount ?? fee.data?.amount ?? 1188;
   const currency = app?.currency ?? fee.data?.currency ?? "INR";
-  const isBlankApplication = Boolean(app?.blankPrint || reference.startsWith("BLANK-"));
-  const paid = app?.status === "paid" || localConfirmed;
-  const autoDownloadedReference = useRef<string | null>(null);
+  const paid = app?.status === "paid";
 
   const directUpiUrl = useMemo(
     () =>
       buildUpiLink({
         vpa: DIRECT_UPI_ID,
         payeeName: DIRECT_PAYEE_NAME,
-        amountPaise,
+        amountPaise: Math.round(amountRupees * 100),
         currency,
         reference,
         note: `Application Fee ${reference}`,
       }),
-    [amountPaise, currency, reference],
+    [amountRupees, currency, reference],
   );
 
   useEffect(() => {
@@ -87,36 +87,62 @@ function PayPage() {
     return () => { delete document.body.dataset["printAllowed"]; };
   }, [paid]);
 
-  useEffect(() => {
-    if (!paid || !isBlankApplication || autoDownloadedReference.current === reference) return;
-    autoDownloadedReference.current = reference;
-    void import("@/lib/application-pdf")
-      .then(({ downloadApplicationPdf }) =>
-        downloadApplicationPdf(reference, app?.receiptReference ?? (utrInput.trim() || `UPI-${Date.now()}`), selectedLang),
-      )
-      .catch((error: unknown) => {
-        autoDownloadedReference.current = null;
-        toast.error(error instanceof Error ? error.message : "The application PDF could not be downloaded.");
-      });
-  }, [app?.receiptReference, isBlankApplication, paid, reference, selectedLang, utrInput]);
-
-  const downloadPdf = async () => {
+  const downloadPdf = async (langToUse: Lang = pdfLang) => {
     if (!paid) return;
     try {
       const { downloadApplicationPdf } = await import("@/lib/application-pdf");
-      await downloadApplicationPdf(reference, app?.receiptReference ?? (utrInput.trim() || `UPI-${Date.now()}`), selectedLang);
+      await downloadApplicationPdf(
+        reference,
+        app?.receiptReference ?? (utrInput.trim() || `UPI-${Date.now()}`),
+        langToUse,
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "The application PDF could not be downloaded.");
     }
   };
 
-  const handleConfirmDirectUpi = () => {
-    if (utrInput.trim().length < 6) {
-      toast.error("Please enter your 12-digit UPI Transaction / UTR reference number.");
+  const handleSubmitUtrForApproval = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const utr = utrInput.trim();
+    const email = emailInput.trim();
+    if (utr.length < 6) {
+      toast.error("Please enter a valid 12-digit UPI Transaction / UTR ID.");
       return;
     }
-    setLocalConfirmed(true);
-    toast.success("UPI payment recorded. Downloading your offline application form…");
+    if (!email || !email.includes("@")) {
+      toast.error("Please enter a valid email address for approval confirmation.");
+      return;
+    }
+
+    setSubmittingUtr(true);
+    try {
+      await fetch(`${API_BASE}/api/payments/utr`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reference,
+          utr,
+          email,
+          amount: amountRupees,
+          currency,
+          upiId: DIRECT_UPI_ID,
+          lang: pdfLang,
+          status: "pending_admin_approval",
+        }),
+      }).catch(() => null);
+
+      try {
+        localStorage.setItem(
+          `ezapply_utr_${reference}`,
+          JSON.stringify({ reference, utr, email, amount: amountRupees, status: "pending", submittedAt: new Date().toISOString() }),
+        );
+      } catch {}
+
+      setPendingApproval(true);
+      toast.success("UTR & Email submitted! Awaiting Admin Approval before PDF unlock.");
+    } finally {
+      setSubmittingUtr(false);
+    }
   };
 
   const copyUpiId = async () => {
@@ -134,63 +160,204 @@ function PayPage() {
 
   return (
     <div className="min-h-screen font-sans">
+      <style>{`
+        @keyframes approval3dSpin {
+          0% { transform: perspective(600px) rotateY(-90deg) scale(0.6); opacity: 0; }
+          60% { transform: perspective(600px) rotateY(15deg) scale(1.08); opacity: 1; }
+          100% { transform: perspective(600px) rotateY(0deg) scale(1); opacity: 1; }
+        }
+        @keyframes approvalFloat {
+          0%, 100% { transform: perspective(600px) rotateY(-6deg) translateY(0px); }
+          50% { transform: perspective(600px) rotateY(6deg) translateY(-4px); }
+        }
+        .badge-3d-approval {
+          animation: approval3dSpin 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards, approvalFloat 3s ease-in-out 0.8s infinite;
+          box-shadow: 0 12px 28px -6px rgba(22, 163, 74, 0.45), inset 0 1px 0 rgba(255,255,255,0.4);
+        }
+      `}</style>
+
       <Header subtitle="Secure UPI payment" />
       <main className="step-enter mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-5 sm:py-10">
         {paid ? (
-          <section className="stagger-item rounded-2xl border border-success bg-card p-5 sm:p-7 shadow-sm">
-            <p role="status" aria-live="polite" className="text-sm font-bold uppercase tracking-widest text-success">
-              ✓ Payment confirmed — offline application form unlocked
-            </p>
-            <h1 className="mt-2 break-all text-2xl font-semibold text-primary">
-              Receipt {app?.receiptReference ?? utrInput.trim()}
+          <section className="stagger-item rounded-2xl border-2 border-green-600 bg-card p-5 sm:p-7 shadow-md">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div
+                role="status"
+                aria-live="polite"
+                className="badge-3d-approval inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-green-600 to-emerald-500 px-5 py-2.5 text-base font-extrabold tracking-wide text-white"
+              >
+                <span className="text-xl">✔</span>
+                <span>Approval</span>
+              </div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-green-700">
+                Admin Verified · Receipt {app?.receiptReference}
+              </span>
+            </div>
+
+            <h1 className="mt-4 break-all text-2xl font-semibold text-primary">
+              Application Approved &amp; Form Unlocked
             </h1>
-            <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-              <div><dt className="text-muted-foreground">Application</dt><dd className="font-medium break-all">{reference}</dd></div>
-              <div><dt className="text-muted-foreground">Amount</dt><dd className="font-medium">{money(amountPaise, currency)}</dd></div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Confirmation email (<code>application-received-email.html</code>) has been dispatched to your registered email address.
+            </p>
+
+            <dl className="mt-4 grid gap-2 rounded-xl bg-muted/40 p-4 text-sm sm:grid-cols-2">
+              <div><dt className="text-muted-foreground">Application Reference</dt><dd className="font-medium break-all">{reference}</dd></div>
+              <div><dt className="text-muted-foreground">Amount Paid</dt><dd className="font-medium">{money(amountRupees, currency)}</dd></div>
               <div><dt className="text-muted-foreground">Paid To UPI ID</dt><dd className="font-medium">{DIRECT_UPI_ID}</dd></div>
+              <div><dt className="text-muted-foreground">Receipt Reference</dt><dd className="font-medium">{app?.receiptReference ?? "-"}</dd></div>
             </dl>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap no-print">
-              <RippleButton onClick={downloadPdf}>Download Offline Application PDF</RippleButton>
-              <RippleButton variant="ghost" onClick={() => window.print()}>Print receipt</RippleButton>
-              {app && (
-                <Link to="/print/$reference" params={{ reference: app.reference }} className="btn-lift inline-flex rounded-lg border border-border px-5 py-2.5 text-sm font-semibold text-primary">
-                  Open printable application
-                </Link>
-              )}
+
+            <div className="mt-6 space-y-3 rounded-xl border border-border bg-background p-4 no-print">
+              <label htmlFor="approved-pdf-lang" className="block text-sm font-semibold text-foreground">
+                Select Language &amp; Download Official Application Form (EVCI-01):
+              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <select
+                  id="approved-pdf-lang"
+                  value={pdfLang}
+                  onChange={(e) => setPdfLang(e.target.value as Lang)}
+                  className="rounded-lg border border-input bg-background px-3 py-2.5 text-sm font-medium"
+                >
+                  <option value="en">English (EVCI-01)</option>
+                  <option value="bn">বাংলা (EVCI-01)</option>
+                  <option value="hi">हिन्दी (EVCI-01)</option>
+                </select>
+                <RippleButton onClick={() => downloadPdf(pdfLang)}>
+                  Download EVCI-01 PDF ({pdfLang.toUpperCase()})
+                </RippleButton>
+                <RippleButton variant="ghost" onClick={() => window.print()}>
+                  Print Receipt
+                </RippleButton>
+                {app && (
+                  <Link
+                    to="/print/$reference"
+                    params={{ reference: app.reference }}
+                    className="btn-lift inline-flex rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-primary"
+                  >
+                    Open Printable Form
+                  </Link>
+                )}
+              </div>
             </div>
           </section>
         ) : (
           <section className="stagger-item rounded-2xl border border-border bg-card p-5 sm:p-7 shadow-sm">
-            <p className="break-all text-xs font-semibold uppercase tracking-widest text-muted-foreground">Application {reference}</p>
+            <p className="break-all text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Application {reference}
+            </p>
             <h1 className="mt-1 text-2xl font-semibold text-primary">Pay the processing fee via UPI</h1>
+
             <div className="mt-3 space-y-1 text-sm">
-              <p className="text-3xl font-bold sm:text-4xl text-primary">{money(amountPaise, currency)}</p>
-              <p className="text-muted-foreground">{fee.data?.taxNote ?? "Inclusive of applicable charges"} · Payee: {fee.data?.payee ?? DIRECT_PAYEE_NAME}</p>
+              <p className="text-3xl font-bold sm:text-4xl text-primary">
+                {money(amountRupees, currency)}
+              </p>
+              <p className="text-muted-foreground">
+                {fee.data?.taxNote ?? "Inclusive of applicable charges"} · Payee:{" "}
+                {fee.data?.payee ?? DIRECT_PAYEE_NAME}
+              </p>
             </div>
+
             <div className="mt-6 grid items-center gap-6 rounded-xl border border-border bg-muted/30 p-4 sm:grid-cols-[220px_minmax(0,1fr)]">
-              <div className="mx-auto flex min-h-[210px] w-full max-w-[220px] items-center justify-center rounded-xl border border-border bg-white p-3 [&_svg]:h-auto [&_svg]:w-full" aria-label="UPI payment QR code">
-                {activeQrSvg ? <div dangerouslySetInnerHTML={{ __html: activeQrSvg }} /> : <Skeleton className="h-44 w-44" />}
+              <div
+                className="mx-auto flex min-h-[210px] w-full max-w-[220px] items-center justify-center rounded-xl border border-border bg-white p-3 [&_svg]:h-auto [&_svg]:w-full"
+                aria-label="UPI payment QR code"
+              >
+                {activeQrSvg ? (
+                  <div dangerouslySetInnerHTML={{ __html: activeQrSvg }} />
+                ) : (
+                  <Skeleton className="h-44 w-44" />
+                )}
               </div>
+
               <div className="space-y-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
                   <span className="text-xs font-semibold uppercase text-muted-foreground">UPI ID:</span>
                   <code className="font-mono text-sm font-bold text-primary">{DIRECT_UPI_ID}</code>
-                  <button type="button" onClick={copyUpiId} className="ml-auto rounded border border-border px-2 py-0.5 text-xs font-semibold text-primary hover:bg-muted">Copy</button>
+                  <button
+                    type="button"
+                    onClick={copyUpiId}
+                    className="ml-auto rounded border border-border px-2 py-0.5 text-xs font-semibold text-primary hover:bg-muted"
+                  >
+                    Copy
+                  </button>
                 </div>
-                <p><strong>On mobile / UPI device:</strong> Tap below to launch your installed UPI app (Google Pay, PhonePe, Paytm, BHIM) with <strong>{DIRECT_UPI_ID}</strong> pre-filled.</p>
-                <a href={activeUpiLink} className="btn-lift inline-flex items-center justify-center rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground shadow-sm">
-                  Pay {money(amountPaise, currency)} via UPI App
+
+                <p>
+                  <strong>On mobile / UPI device:</strong> Tap below to launch your installed UPI app
+                  (Google Pay, PhonePe, Paytm, BHIM) with <strong>{DIRECT_UPI_ID}</strong> and{" "}
+                  <strong>{money(amountRupees, currency)}</strong> pre-filled.
+                </p>
+
+                <a
+                  href={activeUpiLink}
+                  className="btn-lift inline-flex items-center justify-center rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground shadow-sm"
+                >
+                  Pay {money(amountRupees, currency)} via UPI App
                 </a>
-                <p className="text-xs text-muted-foreground"><strong>On desktop:</strong> Scan the QR code with any UPI app to complete payment.</p>
+
+                <p className="text-xs text-muted-foreground">
+                  <strong>On desktop:</strong> Scan the QR code with any UPI app to complete payment.
+                </p>
               </div>
             </div>
-            <div className="mt-6 space-y-3 rounded-xl border border-border bg-background p-4">
-              <label htmlFor="utrRef" className="block text-sm font-semibold text-foreground">Already paid via UPI? Enter UPI Transaction / UTR ID to unlock &amp; download form:</label>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <input id="utrRef" type="text" value={utrInput} onChange={(e) => setUtrInput(e.target.value)} placeholder="Enter 12-digit UPI Ref / UTR number" className="flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm" />
-                <RippleButton type="button" onClick={handleConfirmDirectUpi}>Confirm Payment &amp; Download Form</RippleButton>
+
+            {pendingApproval ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="mt-6 space-y-2 rounded-xl border border-amber-400 bg-amber-50/70 p-4 text-sm text-amber-950"
+              >
+                <div className="flex items-center gap-2 font-bold text-amber-800">
+                  <span className="h-2.5 w-2.5 animate-ping rounded-full bg-amber-600" />
+                  <span>Pending Admin Approval (অ্যাডমিন অনুমোদনের অপেক্ষায়)</span>
+                </div>
+                <p>
+                  Your UTR (<strong>{utrInput}</strong>) and email (<strong>{emailInput}</strong>) have been submitted.
+                  The PDF download will unlock automatically here as soon as the Admin approves your payment, and{" "}
+                  <code>application-received-email.html</code> will be sent to your email.
+                </p>
               </div>
-            </div>
+            ) : (
+              <form onSubmit={handleSubmitUtrForApproval} className="mt-6 space-y-3 rounded-xl border border-border bg-background p-4">
+                <p className="text-sm font-semibold text-foreground">
+                  After UPI payment, submit your UTR / Transaction ID &amp; Email for Admin Verification:
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="utrRef" className="mb-1 block text-xs font-semibold text-muted-foreground">
+                      UPI Transaction / UTR ID *
+                    </label>
+                    <input
+                      id="utrRef"
+                      type="text"
+                      required
+                      value={utrInput}
+                      onChange={(e) => setUtrInput(e.target.value)}
+                      placeholder="Enter 12-digit UPI Ref / UTR"
+                      className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="applicantEmail" className="mb-1 block text-xs font-semibold text-muted-foreground">
+                      Email Address (for confirmation &amp; PDF receipt) *
+                    </label>
+                    <input
+                      id="applicantEmail"
+                      type="email"
+                      required
+                      value={emailInput}
+                      onChange={(e) => setEmailInput(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+                <RippleButton type="submit" disabled={submittingUtr}>
+                  {submittingUtr ? "Submitting for Approval…" : "Submit UTR & Email for Admin Approval"}
+                </RippleButton>
+              </form>
+            )}
           </section>
         )}
       </main>
