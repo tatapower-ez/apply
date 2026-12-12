@@ -36,7 +36,7 @@ jobs:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://powerez.in/com' }}
           VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/apply/' }}
 
-      - name: Verify Pages artifacts
+      - name: Prepare Pages output in dist/client
         run: |
           mkdir -p dist/client/apply/admin dist/client/admin
           if [ ! -f dist/client/index.html ] && [ -f dist/client/_shell.html ]; then
@@ -47,7 +47,8 @@ jobs:
           fi
           cp apply/admin/index.html dist/client/apply/admin/index.html
           cp apply/admin/index.html dist/client/admin/index.html
-          ls -la dist/client dist/client/apply/admin
+          test -s dist/client/index.html
+          test -s dist/client/apply/admin/index.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
