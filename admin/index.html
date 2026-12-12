@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Apply Admin Console</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 16px 56px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    .sub { color: var(--muted); font-size: 0.88rem; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    button {
+      cursor: pointer;
+      border: 0;
+      border-radius: 7px;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      background: var(--accent);
+      color: #082f49;
+    }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    button.ok {
+      background: var(--ok);
+      color: #052e16;
+    }
+    button.bad {
+      background: var(--bad);
+      color: #fff;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin-top: 10px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--warn);
+    }
+    .status-line {
+      margin-top: 10px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
+    .hidden { display: none; }
+    pre {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow: auto;
+      max-height: 260px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Apply Admin &amp; Estimate Export</h1>
+        <div class="sub">Pending payments stay unsubmitted &amp; email-silent until admin confirms or rejects.</div>
+      </div>
+      <div id="sessionBar" class="row-actions hidden">
+        <span id="adminIdentity" class="sub" style="align-self:center;"></span>
+        <button id="logoutBtn" class="secondary" type="button">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- 1. Admin Login -->
+    <section id="loginCard" class="card">
+      <h2>Admin Sign In</h2>
+      <form id="loginForm" class="grid-3">
+        <div>
+          <label for="apiBase">Backend API Base</label>
+          <input id="apiBase" type="url" value="https://powerez.in/com" required />
+        </div>
+        <div>
+          <label for="adminUser">Admin Username</label>
+          <input id="adminUser" type="text" autocomplete="username" required />
+        </div>
+        <div>
+          <label for="adminPass">Admin Password</label>
+          <input id="adminPass" type="password" autocomplete="current-password" required />
+        </div>
+      </form>
+      <div class="row-actions" style="margin-top:12px;">
+        <button id="loginBtn" type="button">Login as Admin</button>
+      </div>
+      <div id="loginStatus" class="status-line"></div>
+    </section>
+
+    <!-- 2. Authenticated Admin Workspace -->
+    <div id="workspace" class="hidden">
+      <!-- Pending Payments Queue -->
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2>Pending Payments Awaiting Decision</h2>
+          <button id="refreshBtn" class="secondary" type="button">Refresh Queue</button>
+        </div>
+        <div class="sub">Confirming marks payment/application ready, triggers user confirmation flow &amp; email. Rejecting marks failed/rejected &amp; sends rejection email.</div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Reference / ID</th>
+                <th>Applicant</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="paymentsBody">
+              <tr><td colspan="5" class="sub">No pending items loaded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="queueStatus" class="status-line"></div>
+      </section>
+
+      <!-- Unit Estimate to Standalone HTML -->
+      <section class="card">
+        <h2>Convert Unit Estimate to Standalone HTML</h2>
+        <div class="grid-3">
+          <div>
+            <label for="estTitle">Estimate / Project Title</label>
+            <input id="estTitle" type="text" value="Solar Unit Estimate" />
+          </div>
+          <div>
+            <label for="estClient">Customer / Reference</label>
+            <input id="estClient" type="text" value="Applicant Estimate" />
+          </div>
+          <div>
+            <label for="estCurrency">Currency Symbol</label>
+            <input id="estCurrency" type="text" value="₹" />
+          </div>
+          <div>
+            <label for="estUnits">Units (kW / Qty)</label>
+            <input id="estUnits" type="number" step="0.1" min="0" value="3" />
+          </div>
+          <div>
+            <label for="estRate">Rate per Unit</label>
+            <input id="estRate" type="number" step="0.01" min="0" value="55000" />
+          </div>
+          <div>
+            <label for="estTaxPct">Tax / GST (%)</label>
+            <input id="estTaxPct" type="number" step="0.1" min="0" value="18" />
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label for="estNotes">Notes / Scope</label>
+          <textarea id="estNotes" rows="2">Includes equipment, installation, and standard documentation terms.</textarea>
+        </div>
+        <div class="row-actions" style="margin-top:12px;">
+          <button id="genHtmlBtn" type="button">Generate Standalone HTML</button>
+          <button id="downloadHtmlBtn" class="secondary" type="button" disabled>Download estimate.html</button>
+        </div>
+        <div id="estStatus" class="status-line"></div>
+        <pre id="htmlPreview" class="hidden"></pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      token: sessionStorage.getItem("admin_token") || "",
+      apiBase: sessionStorage.getItem("admin_api_base") || "https://powerez.in/com",
+      user: sessionStorage.getItem("admin_user") || "",
+      generatedHtml: ""
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function setAuthenticated(isAuthed) {
+      $("loginCard").classList.toggle("hidden", isAuthed);
+      $("workspace").classList.toggle("hidden", !isAuthed);
+      $("sessionBar").classList.toggle("hidden", !isAuthed);
+      $("adminIdentity").textContent = isAuthed ? `Signed in: ${state.user}` : "";
+    }
+
+    async function apiFetch(path, options = {}) {
+      const base = $("apiBase").value.trim().replace(/\/+$/, "");
+      const headers = {
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      };
+      if (state.token) {
+        headers["Authorization"] = `Bearer ${state.token}`;
+      }
+      const res = await fetch(`${base}${path}`, {
+        ...options,
+        headers,
+        credentials: "include"
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    $("loginBtn").addEventListener("click", async () => {
+      const username = $("adminUser").value.trim();
+      const password = $("adminPass").value;
+      if (!username || !password) {
+        $("loginStatus").textContent = "Enter both admin username and password.";
+        return;
+      }
+      $("loginBtn").disabled = true;
+      $("loginStatus").textContent = "Authenticating...";
+      try {
+        const data = await apiFetch("/admin/login", {
+          method: "POST",
+          body: JSON.stringify({ username, password })
+        });
+        state.token = data.token || "";
+        state.user = data.username || username;
+        state.apiBase = $("apiBase").value.trim().replace(/\/+$/, "");
+        sessionStorage.setItem("admin_token", state.token);
+        sessionStorage.setItem("admin_api_base", state.apiBase);
+        sessionStorage.setItem("admin_user", state.user);
+        $("adminPass").value = "";
+        setAuthenticated(true);
+        await loadPendingPayments();
+      } catch (err) {
+        $("loginStatus").textContent = `Login failed: ${err.message}`;
+      } finally {
+        $("loginBtn").disabled = false;
+      }
+    });
+
+    $("logoutBtn").addEventListener("click", () => {
+      state.token = "";
+      state.user = "";
+      sessionStorage.removeItem("admin_token");
+      sessionStorage.removeItem("admin_user");
+      setAuthenticated(false);
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadPendingPayments() {
+      $("queueStatus").textContent = "Loading pending payments...";
+      try {
+        const data = await apiFetch("/admin/payments/pending");
+        const list = Array.isArray(data) ? data : (data.items || data.payments || []);
+        if (!list.length) {
+          $("paymentsBody").innerHTML = '<tr><td colspan="5" class="sub">No pending payments right now.</td></tr>';
+          $("queueStatus").textContent = "Queue up to date (0 pending).";
+          return;
+        }
+        $("paymentsBody").innerHTML = list.map((item) => {
+          const id = item.id ?? item.reference ?? "";
+          const ref = item.reference ?? id;
+          const applicant = item.customerName || item.email || item.phone || "Applicant";
+          const amount = item.amount ?? "";
+          const status = item.status || "pending";
+          return `
+            <tr>
+              <td><strong>${escapeHtml(ref)}</strong></td>
+              <td>${escapeHtml(applicant)}</td>
+              <td>${escapeHtml(amount)}</td>
+              <td><span class="badge">${escapeHtml(status)}</span></td>
+              <td>
+                <div class="row-actions">
+                  <button class="ok" type="button" onclick="decidePayment('${escapeHtml(id)}', 'confirm')">Confirm</button>
+                  <button class="bad" type="button" onclick="decidePayment('${escapeHtml(id)}', 'reject')">Reject</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+        $("queueStatus").textContent = `Loaded ${list.length} pending item(s).`;
+      } catch (err) {
+        $("queueStatus").textContent = `Could not load queue: ${err.message}`;
+      }
+    }
+
+    window.decidePayment = async (id, action) => {
+      if (!id) return;
+      const endpoint = action === "confirm"
+        ? `/admin/payments/${encodeURIComponent(id)}/confirm`
+        : `/admin/payments/${encodeURIComponent(id)}/reject`;
+      $("queueStatus").textContent = `Processing ${action} for ${id}...`;
+      try {
+        await apiFetch(endpoint, { method: "POST", body: JSON.stringify({ id }) });
+        $("queueStatus").textContent = action === "confirm"
+          ? `Confirmed ${id}: application unlocked & approval email triggered.`
+          : `Rejected ${id}: marked failed/rejected & rejection email triggered.`;
+        await loadPendingPayments();
+      } catch (err) {
+        $("queueStatus").textContent = `Action failed (${action}): ${err.message}`;
+      }
+    };
+
+    $("refreshBtn").addEventListener("click", loadPendingPayments);
+
+    $("genHtmlBtn").addEventListener("click", () => {
+      const title = escapeHtml($("estTitle").value.trim() || "Unit Estimate");
+      const client = escapeHtml($("estClient").value.trim() || "Customer");
+      const cur = escapeHtml($("estCurrency").value.trim() || "₹");
+      const units = Number($("estUnits").value || 0);
+      const rate = Number($("estRate").value || 0);
+      const taxPct = Number($("estTaxPct").value || 0);
+      const notes = escapeHtml($("estNotes").value.trim());
+
+      const subtotal = units * rate;
+      const taxAmt = subtotal * (taxPct / 100);
+      const grandTotal = subtotal + taxAmt;
+
+      state.generatedHtml = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${title}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 32px; color: #0f172a; }
+    .box { max-width: 680px; margin: auto; border: 1px solid #cbd5e1; border-radius: 10px; padding: 24px; }
+    h1 { margin: 0 0 8px; font-size: 1.5rem; }
+    .meta { color: #475569; margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 8px; text-align: left; }
+    .num { text-align: right; }
+    .total { font-weight: 700; font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>${title}</h1>
+    <div class="meta">Prepared for: ${client}</div>
+    <table>
+      <thead>
+        <tr><th>Item</th><th class="num">Units</th><th class="num">Unit Rate</th><th class="num">Amount</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Estimated Units</td>
+          <td class="num">${units}</td>
+          <td class="num">${cur}${rate.toLocaleString("en-IN")}</td>
+          <td class="num">${cur}${subtotal.toLocaleString("en-IN")}</td>
+        </tr>
+        <tr>
+          <td colspan="3">Tax (${taxPct}%)</td>
+          <td class="num">${cur}${taxAmt.toLocaleString("en-IN")}</td>
+        </tr>
+        <tr class="total">
+          <td colspan="3">Total Estimate</td>
+          <td class="num">${cur}${grandTotal.toLocaleString("en-IN")}</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><strong>Notes:</strong> ${notes}</p>
+  </div>
+</body>
+</html>`;
+
+      $("htmlPreview").textContent = state.generatedHtml;
+      $("htmlPreview").classList.remove("hidden");
+      $("downloadHtmlBtn").disabled = false;
+      $("estStatus").textContent = "Standalone HTML generated. Ready to download or push as apply/admin/index.html.";
+    });
+
+    $("downloadHtmlBtn").addEventListener("click", () => {
+      if (!state.generatedHtml) return;
+      const blob = new Blob([state.generatedHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "estimate.html";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    if (state.token) {
+      $("apiBase").value = state.apiBase;
+      setAuthenticated(true);
+      loadPendingPayments();
+    } else {
+      setAuthenticated(false);
+    }
+  </script>
+</body>
+</html>
