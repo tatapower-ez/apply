@@ -70,21 +70,33 @@ function PayPage() {
   const paid = app?.status === "paid";
   const autoDownloadedReference = useRef<string | null>(null);
   const playedSoundReference = useRef<string | null>(null);
+  const [pdfCompleted, setPdfCompleted] = useState(false);
   const [utrInput, setUtrInput] = useState("");
   const [applicantEmailInput, setApplicantEmailInput] = useState("");
   const [utrSubmitted, setUtrSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!app?.reference) return;
+    try {
+      if (window.localStorage.getItem(`ezapply_pdf_once_${app.reference}`) === "1") {
+        setPdfCompleted(true);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [app?.reference]);
 
   const utrMutation = useMutation({
     mutationFn: async () => {
       const cleanUtr = utrInput.trim();
       const cleanEmail = applicantEmailInput.trim();
-      if (cleanUtr.length < 6) {
-        throw new Error("Please enter a valid 12-digit UPI UTR / Transaction Reference.");
+      if (!cleanUtr || cleanUtr.length < 6) {
+        throw new Error("Please enter a valid 12-digit UPI UTR / Reference number.");
       }
-      if (!cleanEmail.includes("@")) {
-        throw new Error("Please enter a valid email address to receive approval confirmation.");
+      if (!cleanEmail || !cleanEmail.includes("@")) {
+        throw new Error("Please enter a valid email address.");
       }
-      return submitPaymentUtr(reference, cleanUtr, cleanEmail, fee.data?.amount ?? app?.amount ?? 0);
+      return submitPaymentUtr(reference, cleanUtr, cleanEmail, app?.amount ?? 0);
     },
     onSuccess: () => {
       setUtrSubmitted(true);
@@ -114,20 +126,46 @@ function PayPage() {
 
   useEffect(() => {
     if (!paid || !app?.reference || autoDownloadedReference.current === app.reference) return;
+    const storageKey = `ezapply_pdf_once_${app.reference}`;
+    try {
+      if (window.localStorage.getItem(storageKey) === "1") {
+        autoDownloadedReference.current = app.reference;
+        setPdfCompleted(true);
+        return;
+      }
+    } catch {
+      // Ignore storage errors
+    }
     autoDownloadedReference.current = app.reference;
     const timer = window.setTimeout(() => {
-      void import("@/lib/application-pdf")
-        .then(({ downloadApplicationPdf }) =>
-          downloadApplicationPdf(app.reference, app.receiptReference, "en", app.formData),
-        )
-        .then(() => {
-          toast.success(`EVCI-01-application-${app.reference}.pdf downloaded.`);
-          const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
-          void fetch(`${base}/com/api/payments/pdf-downloaded`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ reference: app.reference }),
-          }).catch(() => {});
+      const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
+      void fetch(`${base}/com/api/payments/pdf-downloaded`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: app.reference }),
+      })
+        .then(async (res) => {
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data?.alreadyDownloaded) {
+            try {
+              window.localStorage.setItem(storageKey, "1");
+            } catch {
+              // Ignore storage errors
+            }
+            setPdfCompleted(true);
+            return;
+          }
+          const { downloadApplicationPdf } = await import("@/lib/application-pdf");
+          await downloadApplicationPdf(app.reference, app.receiptReference, "en", app.formData);
+          try {
+            window.localStorage.setItem(storageKey, "1");
+          } catch {
+            // Ignore storage errors
+          }
+          setPdfCompleted(true);
+          toast.success(
+            `EVCI-01-application-${app.reference}.pdf downloaded (1/1) & confirmation email dispatched.`,
+          );
         })
         .catch((error: unknown) => {
           autoDownloadedReference.current = null;
@@ -141,15 +179,41 @@ function PayPage() {
 
   const downloadPdf = async () => {
     if (!app || !paid) return;
+    const storageKey = `ezapply_pdf_once_${app.reference}`;
     try {
-      const { downloadApplicationPdf } = await import("@/lib/application-pdf");
-      await downloadApplicationPdf(app.reference, app.receiptReference, "en", app.formData);
+      if (pdfCompleted || window.localStorage.getItem(storageKey) === "1") {
+        setPdfCompleted(true);
+        toast.info("PDF download and confirmation email have already been completed once for this IP.");
+        return;
+      }
       const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
-      void fetch(`${base}/com/api/payments/pdf-downloaded`, {
+      const res = await fetch(`${base}/com/api/payments/pdf-downloaded`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reference: app.reference }),
-      }).catch(() => {});
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data?.alreadyDownloaded) {
+        try {
+          window.localStorage.setItem(storageKey, "1");
+        } catch {
+          // Ignore storage errors
+        }
+        setPdfCompleted(true);
+        toast.info("PDF download and confirmation email are allowed only once per IP.");
+        return;
+      }
+      const { downloadApplicationPdf } = await import("@/lib/application-pdf");
+      await downloadApplicationPdf(app.reference, app.receiptReference, "en", app.formData);
+      try {
+        window.localStorage.setItem(storageKey, "1");
+      } catch {
+        // Ignore storage errors
+      }
+      setPdfCompleted(true);
+      toast.success(
+        `EVCI-01-application-${app.reference}.pdf downloaded (1/1) & confirmation email dispatched.`,
+      );
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "The application PDF could not be downloaded.",
@@ -311,7 +375,11 @@ function PayPage() {
             </dl>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap no-print">
               <RippleButton onClick={() => window.print()}>Print receipt</RippleButton>
-              <RippleButton onClick={downloadPdf}>Download application PDF</RippleButton>
+              <RippleButton disabled={pdfCompleted} onClick={downloadPdf}>
+                {pdfCompleted
+                  ? "PDF Downloaded & Email Sent (1/1)"
+                  : "Download application PDF"}
+              </RippleButton>
               <Link
                 to="/print/$reference"
                 params={{ reference: app.reference }}
