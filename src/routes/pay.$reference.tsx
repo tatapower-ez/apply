@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Header } from "@/components/ev/Header";
 import { RippleButton } from "@/components/ev/RippleButton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { money, useFee } from "@/components/ev/useFee";
-import { getApplicationStatus, startPayment } from "@/lib/api";
+import { getApplicationStatus, startPayment, uploadPaymentScreenshot } from "@/lib/api";
 
 export const Route = createFileRoute("/pay/$reference")({
   head: () => ({
@@ -28,6 +28,7 @@ export const Route = createFileRoute("/pay/$reference")({
 
 function PayPage() {
   const { reference } = Route.useParams();
+  const qc = useQueryClient();
   const fee = useFee();
   const status = useQuery({
     queryKey: ["application-status", reference],
@@ -36,8 +37,41 @@ function PayPage() {
     retry: false,
   });
   const order = useMutation({ mutationFn: (feeId: string) => startPayment(reference, feeId) });
+  const [selectedFile, setSelectedFile] = useState<{
+    name: string;
+    type: string;
+    dataUrl: string;
+  } | null>(null);
+  const uploadMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedFile) throw new Error("Please select a payment screenshot image first.");
+      return uploadPaymentScreenshot(
+        reference,
+        selectedFile.name,
+        selectedFile.type,
+        selectedFile.dataUrl,
+      );
+    },
+    onSuccess: () => {
+      toast.success("Payment screenshot uploaded and saved successfully.");
+      setSelectedFile(null);
+      void qc.invalidateQueries({ queryKey: ["application-status", reference] });
+    },
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : "Screenshot upload failed.");
+    },
+  });
   const app = status.data;
   const paid = app?.status === "paid";
+  const playedSuccessSoundFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!paid || !reference || playedSuccessSoundFor.current === reference) return;
+    playedSuccessSoundFor.current = reference;
+    const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
+    const audio = new Audio(`${base}/message-alert.mp3`);
+    audio.volume = 0.85;
+    void audio.play().catch(() => {});
+  }, [paid, reference]);
   const autoDownloadedReference = useRef<string | null>(null);
 
   useEffect(() => {
@@ -52,7 +86,7 @@ function PayPage() {
     autoDownloadedReference.current = app.reference;
     void import("@/lib/application-pdf")
       .then(({ downloadApplicationPdf }) =>
-        downloadApplicationPdf(app.reference, app.receiptReference),
+        downloadApplicationPdf(app.reference, app.receiptReference, "en", app.formData),
       )
       .catch((error: unknown) => {
         autoDownloadedReference.current = null;
@@ -60,13 +94,13 @@ function PayPage() {
           error instanceof Error ? error.message : "The application PDF could not be downloaded.",
         );
       });
-  }, [app?.blankPrint, app?.receiptReference, app?.reference, paid]);
+  }, [app?.blankPrint, app?.formData, app?.receiptReference, app?.reference, paid]);
 
   const downloadPdf = async () => {
     if (!app || !paid) return;
     try {
       const { downloadApplicationPdf } = await import("@/lib/application-pdf");
-      downloadApplicationPdf(app.reference, app.receiptReference);
+      await downloadApplicationPdf(app.reference, app.receiptReference, "en", app.formData);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "The application PDF could not be downloaded.",
@@ -217,6 +251,7 @@ function PayPage() {
                 </div>
               </div>
             )}
+
             <div
               role="status"
               aria-live="polite"
@@ -228,6 +263,71 @@ function PayPage() {
                 payment is confirmed.
               </span>
             </div>
+
+            <div className="mt-6 space-y-3 rounded-xl border border-border bg-background/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-primary">
+                  Upload payment screenshot
+                </h2>
+                {app.hasScreenshot && (
+                  <span className="rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-semibold text-success">
+                    ✓ Screenshot uploaded
+                    {app.screenshotUploadedAt
+                      ? ` (${new Date(app.screenshotUploadedAt).toLocaleString("en-IN")})`
+                      : ""}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                After completing UPI payment, upload a clear screenshot (PNG, JPG, or WEBP, max 5 MB)
+                so the administrator can verify and approve your application.
+              </p>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) {
+                    setSelectedFile(null);
+                    return;
+                  }
+                  if (file.size > 5 * 1024 * 1024) {
+                    toast.error("Screenshot size must be 5 MB or smaller.");
+                    e.target.value = "";
+                    return;
+                  }
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    if (typeof reader.result === "string") {
+                      setSelectedFile({
+                        name: file.name,
+                        type: file.type || "image/png",
+                        dataUrl: reader.result,
+                      });
+                    }
+                  };
+                  reader.readAsDataURL(file);
+                }}
+                className="block w-full text-xs text-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-primary-foreground hover:file:opacity-90"
+              />
+              {selectedFile && (
+                <div className="space-y-2 pt-1">
+                  <img
+                    src={selectedFile.dataUrl}
+                    alt="Selected payment screenshot preview"
+                    className="max-h-48 rounded-lg border border-border object-contain"
+                  />
+                  <RippleButton
+                    type="button"
+                    disabled={uploadMutation.isPending}
+                    onClick={() => uploadMutation.mutate()}
+                  >
+                    {uploadMutation.isPending ? "Uploading screenshot…" : "Submit screenshot"}
+                  </RippleButton>
+                </div>
+              )}
+            </div>
+
             {orderError && <p className="mt-3 text-sm text-destructive">{orderError}</p>}
             <p className="mt-6 text-xs text-muted-foreground">
               Your payment is marked as paid only after the backend receives confirmation. Printing

@@ -13,6 +13,9 @@ export type ApplicationStatus = {
   applicantName: string | null;
   blankPrint: boolean;
   projectName: string | null;
+  hasScreenshot?: boolean;
+  screenshotUploadedAt?: string | null;
+  formData?: Record<string, string | boolean>;
 };
 
 export type AdminApplication = {
@@ -26,6 +29,9 @@ export type AdminApplication = {
   receipt: string | null;
   name: string | null;
   blankPrint: boolean;
+  hasScreenshot?: boolean;
+  screenshotName?: string | null;
+  screenshotUploadedAt?: string | null;
 };
 
 type ApplicationFields = Record<string, string | boolean>;
@@ -139,3 +145,89 @@ export const confirmAdminPayment = createClientOnlyFn(
     });
   },
 );
+
+export const uploadPaymentScreenshot = createClientOnlyFn(
+  async (
+    reference: string,
+    fileName: string,
+    mimeType: string,
+    dataUrl: string,
+  ): Promise<{ ok: boolean; uploadedAt: string }> => {
+    return request<{ ok: boolean; uploadedAt: string }>("/api/payments/screenshot", {
+      method: "POST",
+      body: JSON.stringify({ reference, fileName, mimeType, dataUrl }),
+    });
+  },
+);
+
+export const fetchAdminScreenshotBlob = createClientOnlyFn(
+  async (reference: string): Promise<{ blob: Blob; filename: string }> => {
+    const response = await fetch(
+      apiUrl(`/api/admin/applications/${encodeURIComponent(reference)}/screenshot`),
+      {
+        headers: await adminHeaders(),
+        cache: "no-store",
+        credentials: "omit",
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`Could not load payment screenshot (${response.status})`);
+    }
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1] || `payment-screenshot-${reference}.png`;
+    return { blob: await response.blob(), filename };
+  },
+);
+
+const ADMIN_TOKEN_KEY = "ezapply_admin_token";
+const ADMIN_USER_KEY = "ezapply_admin_user";
+
+export const getAdminSession = createClientOnlyFn(
+  async (): Promise<{ username: string } | null> => {
+    if (typeof window === "undefined") return null;
+    try {
+      const token = window.localStorage.getItem(ADMIN_TOKEN_KEY);
+      const username = window.localStorage.getItem(ADMIN_USER_KEY);
+      if (!token || !username) return null;
+      const res = await request<{ admin: boolean }>("/api/admin/check", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.admin) {
+        window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+        window.localStorage.removeItem(ADMIN_USER_KEY);
+        return null;
+      }
+      return { username };
+    } catch {
+      try {
+        window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+        window.localStorage.removeItem(ADMIN_USER_KEY);
+      } catch {}
+      return null;
+    }
+  },
+);
+
+export const loginAdmin = createClientOnlyFn(
+  async (username: string, password: string): Promise<{ username: string }> => {
+    const res = await request<{ admin: boolean; username: string; token: string }>(
+      "/api/admin/login",
+      { method: "POST", body: JSON.stringify({ username, password }) },
+    );
+    if (typeof window !== "undefined" && res.token) {
+      window.localStorage.setItem(ADMIN_TOKEN_KEY, res.token);
+      window.localStorage.setItem(ADMIN_USER_KEY, res.username);
+    }
+    return { username: res.username };
+  },
+);
+
+export const logoutAdmin = createClientOnlyFn((): void => {
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+      window.localStorage.removeItem(ADMIN_USER_KEY);
+    } catch {}
+  }
+});
