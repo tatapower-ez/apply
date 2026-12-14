@@ -115,16 +115,22 @@ function PayPage() {
   useEffect(() => {
     if (!paid || !app?.reference || autoDownloadedReference.current === app.reference) return;
     autoDownloadedReference.current = app.reference;
-    void import("@/lib/application-pdf")
-      .then(({ downloadApplicationPdf }) =>
-        downloadApplicationPdf(app.reference, app.receiptReference, "en", app.formData),
-      )
-      .catch((error: unknown) => {
-        autoDownloadedReference.current = null;
-        toast.error(
-          error instanceof Error ? error.message : "The application PDF could not be downloaded.",
-        );
-      });
+    const timer = window.setTimeout(() => {
+      void import("@/lib/application-pdf")
+        .then(({ downloadApplicationPdf }) =>
+          downloadApplicationPdf(app.reference, app.receiptReference, "en", app.formData),
+        )
+        .then(() => {
+          toast.success(`EVCI-01-application-${app.reference}.pdf downloaded.`);
+        })
+        .catch((error: unknown) => {
+          autoDownloadedReference.current = null;
+          toast.error(
+            error instanceof Error ? error.message : "The application PDF could not be downloaded.",
+          );
+        });
+    }, 350);
+    return () => window.clearTimeout(timer);
   }, [app?.formData, app?.receiptReference, app?.reference, paid]);
 
   const downloadPdf = async () => {
