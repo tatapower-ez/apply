@@ -122,6 +122,12 @@ function PayPage() {
         )
         .then(() => {
           toast.success(`EVCI-01-application-${app.reference}.pdf downloaded.`);
+          const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
+          void fetch(`${base}/com/api/payments/pdf-downloaded`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ reference: app.reference }),
+          }).catch(() => {});
         })
         .catch((error: unknown) => {
           autoDownloadedReference.current = null;
@@ -181,22 +187,11 @@ function PayPage() {
         ) : paid ? (
           <section className="stagger-item rounded-2xl border border-success bg-card p-5 sm:p-7 shadow-sm">
             <div className="flex flex-wrap items-center gap-3.5" role="status" aria-live="polite">
-              <span
-                aria-hidden="true"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-700 text-white shadow-[0_6px_16px_rgba(16,185,129,0.42),inset_0_2px_3px_rgba(255,255,255,0.65)] ring-4 ring-emerald-500/20 animate-bounce"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="h-6 w-6 drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]"
-                >
-                  <path d="M5 13l4 4L19 7" />
-                </svg>
-              </span>
+              <img
+                src="https://tatapower-ez.github.io/apply/Icon-20Confirmation.gif"
+                alt="Payment confirmed animation"
+                className="h-12 w-12 shrink-0 rounded-full border border-emerald-500/30 bg-white object-contain p-1 shadow-sm"
+              />
               <img
                 src="https://tatapower-ez.github.io/apply/email-image.svg"
                 alt="Application confirmation badge"
