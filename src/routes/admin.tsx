@@ -24,7 +24,11 @@ export const Route = createFileRoute("/admin")({
 function AdminPage() {
   const [session, setSession] = useState<{ username: string } | null | undefined>(undefined);
   useEffect(() => {
-    getAdminSession().then((s) => setSession(s ? { username: s.username } : null));
+    let active = true;
+    getAdminSession()
+      .then((s) => { if (active) setSession(s ? { username: s.username } : null); })
+      .catch(() => { if (active) setSession(null); });
+    return () => { active = false; };
   }, []);
   const handleSignOut = async () => {
     await logoutAdmin();
