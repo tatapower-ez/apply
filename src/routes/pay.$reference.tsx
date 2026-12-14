@@ -192,12 +192,89 @@ function PayPage() {
           </div>
         ) : paid ? (
           <section className="stagger-item rounded-2xl border border-success bg-card p-5 sm:p-7 shadow-sm">
+            <style>{`
+              @keyframes ezThinOrbit {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+              }
+              @keyframes ezSignPop3D {
+                0% { transform: perspective(420px) scale(0.35) rotateY(-38deg); opacity: 0; }
+                65% { transform: perspective(420px) scale(1.1) rotateY(10deg); opacity: 1; }
+                100% { transform: perspective(420px) scale(1) rotateY(0deg); opacity: 1; }
+              }
+              @keyframes ezStarTwinkle {
+                0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.55; }
+                50% { transform: scale(1.28) rotate(25deg); opacity: 1; }
+              }
+            `}</style>
             <div className="flex flex-wrap items-center gap-4" role="status" aria-live="polite">
-              <img
-                src="https://tatapower-ez.github.io/apply/Icon-20Confirmation.gif"
-                alt="Payment confirmed animation"
-                className="h-16 w-16 shrink-0 rounded-2xl border border-emerald-500/30 bg-white object-contain p-1.5 shadow-[0_8px_24px_rgba(16,185,129,0.28)] transition-transform duration-300 hover:scale-105"
-              />
+              <div
+                aria-hidden="true"
+                className="relative flex h-20 w-20 shrink-0 items-center justify-center"
+                style={{ perspective: "560px" }}
+              >
+                {/* Green, yellow, and blue twinkling stars around the perimeter */}
+                <span
+                  className="pointer-events-none absolute -top-0.5 left-1.5 text-sm font-bold text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.9)]"
+                  style={{ animation: "ezStarTwinkle 2.1s ease-in-out infinite" }}
+                >
+                  ✦
+                </span>
+                <span
+                  className="pointer-events-none absolute -top-1 right-1 text-base font-bold text-amber-300 drop-shadow-[0_0_7px_rgba(252,211,77,0.95)]"
+                  style={{ animation: "ezStarTwinkle 1.8s ease-in-out 0.35s infinite" }}
+                >
+                  ★
+                </span>
+                <span
+                  className="pointer-events-none absolute top-1/2 -right-1.5 -translate-y-1/2 text-xs font-bold text-sky-400 drop-shadow-[0_0_6px_rgba(56,189,248,0.9)]"
+                  style={{ animation: "ezStarTwinkle 2.3s ease-in-out 0.6s infinite" }}
+                >
+                  ✦
+                </span>
+                <span
+                  className="pointer-events-none absolute -bottom-0.5 right-2 text-sm font-bold text-emerald-400 drop-shadow-[0_0_6px_rgba(16,185,129,0.9)]"
+                  style={{ animation: "ezStarTwinkle 2.0s ease-in-out 0.8s infinite" }}
+                >
+                  ✦
+                </span>
+                <span
+                  className="pointer-events-none absolute -bottom-1 left-2 text-xs font-bold text-sky-400 drop-shadow-[0_0_6px_rgba(56,189,248,0.9)]"
+                  style={{ animation: "ezStarTwinkle 2.2s ease-in-out 1.05s infinite" }}
+                >
+                  ★
+                </span>
+                <span
+                  className="pointer-events-none absolute top-1/2 -left-1.5 -translate-y-1/2 text-xs font-bold text-amber-300 drop-shadow-[0_0_6px_rgba(252,211,77,0.9)]"
+                  style={{ animation: "ezStarTwinkle 1.9s ease-in-out 0.5s infinite" }}
+                >
+                  ✦
+                </span>
+
+                {/* Thin rotating circular line */}
+                <span
+                  className="absolute inset-1 rounded-full border border-transparent border-t-emerald-400 border-r-amber-300 border-b-sky-400"
+                  style={{ animation: "ezThinOrbit 2.4s linear infinite" }}
+                />
+
+                {/* 3D popping checkmark sign emerging from the center */}
+                <span
+                  className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 via-teal-500 to-sky-600 text-white shadow-[0_10px_22px_rgba(16,185,129,0.42),inset_0_2px_4px_rgba(255,255,255,0.75)] ring-1 ring-white/40"
+                  style={{ animation: "ezSignPop3D 0.65s cubic-bezier(0.22, 1, 0.36, 1) both" }}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-6 w-6 drop-shadow-[0_2px_3px_rgba(0,0,0,0.3)]"
+                  >
+                    <path d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>
+              </div>
               <img
                 src="https://tatapower-ez.github.io/apply/email-image.svg"
                 alt="Application confirmation badge"
