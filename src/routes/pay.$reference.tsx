@@ -6,7 +6,12 @@ import { Header } from "@/components/ev/Header";
 import { RippleButton } from "@/components/ev/RippleButton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { money, useFee } from "@/components/ev/useFee";
-import { getApplicationStatus, startPayment, uploadPaymentScreenshot } from "@/lib/api";
+import {
+  getApplicationStatus,
+  startPayment,
+  submitPaymentUtr,
+  uploadPaymentScreenshot,
+} from "@/lib/api";
 
 export const Route = createFileRoute("/pay/$reference")({
   head: () => ({
@@ -63,16 +68,33 @@ function PayPage() {
   });
   const app = status.data;
   const paid = app?.status === "paid";
-  const playedSuccessSoundFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!paid || !reference || playedSuccessSoundFor.current === reference) return;
-    playedSuccessSoundFor.current = reference;
-    const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
-    const audio = new Audio(`${base}/message-alert.mp3`);
-    audio.volume = 0.85;
-    void audio.play().catch(() => {});
-  }, [paid, reference]);
   const autoDownloadedReference = useRef<string | null>(null);
+  const playedSoundReference = useRef<string | null>(null);
+  const [utrInput, setUtrInput] = useState("");
+  const [applicantEmailInput, setApplicantEmailInput] = useState("");
+  const [utrSubmitted, setUtrSubmitted] = useState(false);
+
+  const utrMutation = useMutation({
+    mutationFn: async () => {
+      const cleanUtr = utrInput.trim();
+      const cleanEmail = applicantEmailInput.trim();
+      if (cleanUtr.length < 6) {
+        throw new Error("Please enter a valid 12-digit UPI UTR / Transaction Reference.");
+      }
+      if (!cleanEmail.includes("@")) {
+        throw new Error("Please enter a valid email address to receive approval confirmation.");
+      }
+      return submitPaymentUtr(reference, cleanUtr, cleanEmail, fee.data?.amount ?? app?.amount ?? 0);
+    },
+    onSuccess: () => {
+      setUtrSubmitted(true);
+      toast.success("UTR & Email submitted for admin approval.");
+      void qc.invalidateQueries({ queryKey: ["application-status", reference] });
+    },
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : "Failed to submit UTR & email.");
+    },
+  });
 
   useEffect(() => {
     if (paid) document.body.dataset["printAllowed"] = "true";
@@ -82,7 +104,16 @@ function PayPage() {
   }, [paid]);
 
   useEffect(() => {
-    if (!paid || !app?.blankPrint || autoDownloadedReference.current === app.reference) return;
+    if (!paid || !app?.reference || playedSoundReference.current === app.reference) return;
+    playedSoundReference.current = app.reference;
+    const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
+    const audio = new Audio(`${base}/message-alert.mp3`);
+    audio.volume = 0.85;
+    void audio.play().catch(() => {});
+  }, [app?.reference, paid]);
+
+  useEffect(() => {
+    if (!paid || !app?.reference || autoDownloadedReference.current === app.reference) return;
     autoDownloadedReference.current = app.reference;
     void import("@/lib/application-pdf")
       .then(({ downloadApplicationPdf }) =>
@@ -94,7 +125,7 @@ function PayPage() {
           error instanceof Error ? error.message : "The application PDF could not be downloaded.",
         );
       });
-  }, [app?.blankPrint, app?.formData, app?.receiptReference, app?.reference, paid]);
+  }, [app?.formData, app?.receiptReference, app?.reference, paid]);
 
   const downloadPdf = async () => {
     if (!app || !paid) return;
@@ -263,6 +294,52 @@ function PayPage() {
                 payment is confirmed.
               </span>
             </div>
+
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                utrMutation.mutate();
+              }}
+              className="mt-6 space-y-3 rounded-xl border border-border bg-background/60 p-4"
+            >
+              <h2 className="text-sm font-semibold text-primary">
+                Submit UPI UTR &amp; Email for Verification
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Enter your 12-digit UPI UTR / Transaction Reference and email address. Once the
+                administrator approves your payment, an automatic confirmation email will be sent
+                and your PDF will download automatically.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  required
+                  value={utrInput}
+                  onChange={(e) => setUtrInput(e.target.value)}
+                  placeholder="12-digit UPI UTR / Reference No."
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+                />
+                <input
+                  type="email"
+                  required
+                  value={applicantEmailInput}
+                  onChange={(e) => setApplicantEmailInput(e.target.value)}
+                  placeholder="Your email for approval receipt"
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <RippleButton type="submit" disabled={utrMutation.isPending}>
+                  {utrMutation.isPending ? "Submitting…" : "Submit UTR & Email"}
+                </RippleButton>
+                {utrSubmitted && (
+                  <span className="text-xs font-semibold text-success">
+                    ✓ Submitted! Confirmation email &amp; PDF will unlock after admin approval.
+                  </span>
+                )}
+              </div>
+            </form>
 
             <div className="mt-6 space-y-3 rounded-xl border border-border bg-background/60 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">

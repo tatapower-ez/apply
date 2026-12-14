@@ -68,12 +68,61 @@ async function request<T>(path: string, options: ApiOptions = {}): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+const ADMIN_TOKEN_KEY = "ezapply_admin_token";
+const ADMIN_USER_KEY = "ezapply_admin_user";
+
 const adminHeaders = createClientOnlyFn(async (): Promise<Headers> => {
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw new Error("Could not verify the administrator session");
-  const token = data.session?.access_token;
+  const token = typeof window !== "undefined" ? window.localStorage.getItem(ADMIN_TOKEN_KEY) : null;
   if (!token) throw new Error("Administrator sign-in is required");
   return new Headers({ Authorization: `Bearer ${token}` });
+});
+
+export const getAdminSession = createClientOnlyFn(
+  async (): Promise<{ username: string } | null> => {
+    if (typeof window === "undefined") return null;
+    const token = window.localStorage.getItem(ADMIN_TOKEN_KEY);
+    const username = window.localStorage.getItem(ADMIN_USER_KEY);
+    if (!token || !username) return null;
+    try {
+      const res = await request<{ admin: boolean }>("/api/admin/check", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.admin) {
+        window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+        window.localStorage.removeItem(ADMIN_USER_KEY);
+        return null;
+      }
+      return { username };
+    } catch {
+      window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+      window.localStorage.removeItem(ADMIN_USER_KEY);
+      return null;
+    }
+  },
+);
+
+export const loginAdmin = createClientOnlyFn(
+  async (username: string, password: string): Promise<{ username: string }> => {
+    const res = await request<{ admin: boolean; username: string; token: string }>(
+      "/api/admin/login",
+      {
+        method: "POST",
+        body: JSON.stringify({ username, password }),
+      },
+    );
+    if (typeof window !== "undefined" && res.token) {
+      window.localStorage.setItem(ADMIN_TOKEN_KEY, res.token);
+      window.localStorage.setItem(ADMIN_USER_KEY, res.username);
+    }
+    return { username: res.username };
+  },
+);
+
+export const logoutAdmin = createClientOnlyFn((): void => {
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+    window.localStorage.removeItem(ADMIN_USER_KEY);
+  }
 });
 
 export const getApplicationFee = createClientOnlyFn(async () => {
@@ -180,54 +229,16 @@ export const fetchAdminScreenshotBlob = createClientOnlyFn(
   },
 );
 
-const ADMIN_TOKEN_KEY = "ezapply_admin_token";
-const ADMIN_USER_KEY = "ezapply_admin_user";
-
-export const getAdminSession = createClientOnlyFn(
-  async (): Promise<{ username: string } | null> => {
-    if (typeof window === "undefined") return null;
-    try {
-      const token = window.localStorage.getItem(ADMIN_TOKEN_KEY);
-      const username = window.localStorage.getItem(ADMIN_USER_KEY);
-      if (!token || !username) return null;
-      const res = await request<{ admin: boolean }>("/api/admin/check", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.admin) {
-        window.localStorage.removeItem(ADMIN_TOKEN_KEY);
-        window.localStorage.removeItem(ADMIN_USER_KEY);
-        return null;
-      }
-      return { username };
-    } catch {
-      try {
-        window.localStorage.removeItem(ADMIN_TOKEN_KEY);
-        window.localStorage.removeItem(ADMIN_USER_KEY);
-      } catch {}
-      return null;
-    }
+export const submitPaymentUtr = createClientOnlyFn(
+  async (
+    reference: string,
+    utr: string,
+    email: string,
+    amount: number,
+  ): Promise<{ ok?: boolean; queued?: boolean }> => {
+    return request<{ ok?: boolean; queued?: boolean }>("/api/payments/utr", {
+      method: "POST",
+      body: JSON.stringify({ reference, utr, email, amount }),
+    });
   },
 );
-
-export const loginAdmin = createClientOnlyFn(
-  async (username: string, password: string): Promise<{ username: string }> => {
-    const res = await request<{ admin: boolean; username: string; token: string }>(
-      "/api/admin/login",
-      { method: "POST", body: JSON.stringify({ username, password }) },
-    );
-    if (typeof window !== "undefined" && res.token) {
-      window.localStorage.setItem(ADMIN_TOKEN_KEY, res.token);
-      window.localStorage.setItem(ADMIN_USER_KEY, res.username);
-    }
-    return { username: res.username };
-  },
-);
-
-export const logoutAdmin = createClientOnlyFn((): void => {
-  if (typeof window !== "undefined") {
-    try {
-      window.localStorage.removeItem(ADMIN_TOKEN_KEY);
-      window.localStorage.removeItem(ADMIN_USER_KEY);
-    } catch {}
-  }
-});

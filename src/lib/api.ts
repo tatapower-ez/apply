@@ -73,3 +73,10 @@ export const fetchAdminScreenshotBlob = createClientOnlyFn(async (reference: str
   const api = await loadApi();
   return api.fetchAdminScreenshotBlob(reference);
 });
+
+export const submitPaymentUtr = createClientOnlyFn(
+  async (reference: string, utr: string, email: string, amount: number) => {
+    const api = await loadApi();
+    return api.submitPaymentUtr(reference, utr, email, amount);
+  },
+);
