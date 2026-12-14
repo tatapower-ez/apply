@@ -63,6 +63,22 @@ function PayPage() {
   });
   const app = status.data;
   const paid = app?.status === "paid";
+  const playedSoundRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!paid || !reference || playedSoundRef.current === reference) return;
+    playedSoundRef.current = reference;
+    const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
+    const audio = new Audio(`${base}/message-alert.mp3`);
+    audio.volume = 0.85;
+    void audio.play().catch(() => {
+      const unlock = () => {
+        void audio.play().catch(() => {});
+        window.removeEventListener("pointerdown", unlock);
+      };
+      window.addEventListener("pointerdown", unlock, { once: true });
+    });
+  }, [paid, reference]);
   const autoDownloadedReference = useRef<string | null>(null);
 
   useEffect(() => {
