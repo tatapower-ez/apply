@@ -180,13 +180,32 @@ function PayPage() {
           </div>
         ) : paid ? (
           <section className="stagger-item rounded-2xl border border-success bg-card p-5 sm:p-7 shadow-sm">
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-sm font-bold uppercase tracking-widest text-success"
-            >
-              ✓ Payment confirmed — your application has been received successfully
-            </p>
+            <div className="flex flex-wrap items-center gap-3.5" role="status" aria-live="polite">
+              <span
+                aria-hidden="true"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-700 text-white shadow-[0_6px_16px_rgba(16,185,129,0.42),inset_0_2px_3px_rgba(255,255,255,0.65)] ring-4 ring-emerald-500/20 animate-bounce"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-6 w-6 drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]"
+                >
+                  <path d="M5 13l4 4L19 7" />
+                </svg>
+              </span>
+              <img
+                src="https://tatapower-ez.github.io/apply/email-image.svg"
+                alt="Application confirmation badge"
+                className="h-11 w-11 shrink-0 rounded-full border border-emerald-500/30 bg-white p-1 shadow-sm"
+              />
+              <p className="text-sm font-bold uppercase tracking-widest text-success">
+                ✓ Payment confirmed — your application has been received successfully
+              </p>
+            </div>
             <h1 className="mt-2 break-all text-2xl font-semibold text-primary">
               Receipt {app.receiptReference}
             </h1>
@@ -301,7 +320,6 @@ function PayPage() {
               </span>
             </div>
 
-
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -349,9 +367,7 @@ function PayPage() {
 
             <div className="mt-6 space-y-3 rounded-xl border border-border bg-background/60 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-primary">
-                  Upload payment screenshot
-                </h2>
+                <h2 className="text-sm font-semibold text-primary">Upload payment screenshot</h2>
                 {app.hasScreenshot && (
                   <span className="rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-semibold text-success">
                     ✓ Screenshot uploaded
@@ -362,8 +378,8 @@ function PayPage() {
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
-                After completing UPI payment, upload a clear screenshot (PNG, JPG, or WEBP, max 5 MB)
-                so the administrator can verify and approve your application.
+                After completing UPI payment, upload a clear screenshot (PNG, JPG, or WEBP, max 5
+                MB) so the administrator can verify and approve your application.
               </p>
               <input
                 type="file"

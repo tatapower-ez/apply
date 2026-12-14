@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as PayRouteImport } from './routes/pay.'
 import { Route as PayReferenceRouteImport } from './routes/pay.$reference'
 import { Route as PrintReferenceRouteImport } from './routes/print.$reference'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayRoute = PayRouteImport.update({
+  id: '/pay/',
+  path: '/pay/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PayReferenceRoute = PayReferenceRouteImport.update({
@@ -38,12 +44,14 @@ const PrintReferenceRoute = PrintReferenceRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/pay/': typeof PayRoute
   '/pay/$reference': typeof PayReferenceRoute
   '/print/$reference': typeof PrintReferenceRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/pay': typeof PayRoute
   '/pay/$reference': typeof PayReferenceRoute
   '/print/$reference': typeof PrintReferenceRoute
 }
@@ -51,20 +59,28 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/pay/': typeof PayRoute
   '/pay/$reference': typeof PayReferenceRoute
   '/print/$reference': typeof PrintReferenceRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/pay/$reference' | '/print/$reference'
+  fullPaths: '/' | '/admin' | '/pay/' | '/pay/$reference' | '/print/$reference'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/pay/$reference' | '/print/$reference'
-  id: '__root__' | '/' | '/admin' | '/pay/$reference' | '/print/$reference'
+  to: '/' | '/admin' | '/pay' | '/pay/$reference' | '/print/$reference'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/pay/'
+    | '/pay/$reference'
+    | '/print/$reference'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  PayRoute: typeof PayRoute
   PayReferenceRoute: typeof PayReferenceRoute
   PrintReferenceRoute: typeof PrintReferenceRoute
 }
@@ -83,6 +99,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pay/': {
+      id: '/pay/'
+      path: '/pay'
+      fullPath: '/pay/'
+      preLoaderRoute: typeof PayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pay/$reference': {
@@ -105,6 +128,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  PayRoute: PayRoute,
   PayReferenceRoute: PayReferenceRoute,
   PrintReferenceRoute: PrintReferenceRoute,
 }
