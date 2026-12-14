@@ -144,6 +144,12 @@ function PayPage() {
     try {
       const { downloadApplicationPdf } = await import("@/lib/application-pdf");
       await downloadApplicationPdf(app.reference, app.receiptReference, "en", app.formData);
+      const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
+      void fetch(`${base}/com/api/payments/pdf-downloaded`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: app.reference }),
+      }).catch(() => {});
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "The application PDF could not be downloaded.",
@@ -186,19 +192,19 @@ function PayPage() {
           </div>
         ) : paid ? (
           <section className="stagger-item rounded-2xl border border-success bg-card p-5 sm:p-7 shadow-sm">
-            <div className="flex flex-wrap items-center gap-3.5" role="status" aria-live="polite">
+            <div className="flex flex-wrap items-center gap-4" role="status" aria-live="polite">
               <img
                 src="https://tatapower-ez.github.io/apply/Icon-20Confirmation.gif"
                 alt="Payment confirmed animation"
-                className="h-12 w-12 shrink-0 rounded-full border border-emerald-500/30 bg-white object-contain p-1 shadow-sm"
+                className="h-16 w-16 shrink-0 rounded-2xl border border-emerald-500/30 bg-white object-contain p-1.5 shadow-[0_8px_24px_rgba(16,185,129,0.28)] transition-transform duration-300 hover:scale-105"
               />
               <img
                 src="https://tatapower-ez.github.io/apply/email-image.svg"
                 alt="Application confirmation badge"
-                className="h-11 w-11 shrink-0 rounded-full border border-emerald-500/30 bg-white p-1 shadow-sm"
+                className="h-12 w-12 shrink-0 rounded-full border border-emerald-500/30 bg-white p-1 shadow-sm"
               />
               <p className="text-sm font-bold uppercase tracking-widest text-success">
-                ✓ Payment confirmed — your application has been received successfully
+                Payment confirmed — your application has been received successfully
               </p>
             </div>
             <h1 className="mt-2 break-all text-2xl font-semibold text-primary">
