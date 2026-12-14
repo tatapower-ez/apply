@@ -13,6 +13,9 @@ export type ApplicationStatus = {
   applicantName: string | null;
   blankPrint: boolean;
   projectName: string | null;
+  hasScreenshot?: boolean;
+  screenshotUploadedAt?: string | null;
+  formData?: Record<string, string | boolean>;
 };
 
 export type AdminApplication = {
@@ -26,6 +29,9 @@ export type AdminApplication = {
   receipt: string | null;
   name: string | null;
   blankPrint: boolean;
+  hasScreenshot?: boolean;
+  screenshotName?: string | null;
+  screenshotUploadedAt?: string | null;
 };
 
 type ApplicationFields = Record<string, string | boolean>;
@@ -137,5 +143,39 @@ export const confirmAdminPayment = createClientOnlyFn(
       headers: await adminHeaders(),
       body: JSON.stringify({ reference }),
     });
+  },
+);
+
+export const uploadPaymentScreenshot = createClientOnlyFn(
+  async (
+    reference: string,
+    fileName: string,
+    mimeType: string,
+    dataUrl: string,
+  ): Promise<{ ok: boolean; uploadedAt: string }> => {
+    return request<{ ok: boolean; uploadedAt: string }>("/api/payments/screenshot", {
+      method: "POST",
+      body: JSON.stringify({ reference, fileName, mimeType, dataUrl }),
+    });
+  },
+);
+
+export const fetchAdminScreenshotBlob = createClientOnlyFn(
+  async (reference: string): Promise<{ blob: Blob; filename: string }> => {
+    const response = await fetch(
+      apiUrl(`/api/admin/applications/${encodeURIComponent(reference)}/screenshot`),
+      {
+        headers: await adminHeaders(),
+        cache: "no-store",
+        credentials: "omit",
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`Could not load payment screenshot (${response.status})`);
+    }
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1] || `payment-screenshot-${reference}.png`;
+    return { blob: await response.blob(), filename };
   },
 );
