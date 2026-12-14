@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Header } from "@/components/ev/Header";
 import { RippleButton } from "@/components/ev/RippleButton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { pages, isTable } from "@/components/ev/schema";
-import { t } from "@/components/ev/i18n";
+import { t, type Lang } from "@/components/ev/i18n";
 import { getApplicationStatus } from "@/lib/api";
 import { toast } from "sonner";
 
@@ -21,6 +21,7 @@ export const Route = createFileRoute("/print/$reference")({
 
 function PrintPage() {
   const { reference } = Route.useParams();
+  const [lang, setLang] = useState<Lang>("en");
   const status = useQuery({
     queryKey: ["application-status", reference],
     queryFn: () => getApplicationStatus(reference),
@@ -28,6 +29,7 @@ function PrintPage() {
   });
   const app = status.data;
   const paid = app?.status === "paid";
+  const logoSrc = `${(import.meta.env.BASE_URL || "/").replace(/\/+$/, "")}/tapowerlogo.svg`;
 
   useEffect(() => {
     if (paid) document.body.dataset["printAllowed"] = "true";
@@ -39,7 +41,7 @@ function PrintPage() {
   return (
     <div className="min-h-screen font-sans">
       <div className="no-print">
-        <Header subtitle="Printable application form · EVCI-01" />
+        <Header lang={lang} setLang={setLang} subtitle="Printable application form · EVCI-01" />
       </div>
       <main className="mx-auto max-w-4xl space-y-6 px-5 py-8">
         {status.isPending ? (
@@ -67,7 +69,7 @@ function PrintPage() {
                 onClick={async () => {
                   try {
                     const { downloadApplicationPdf } = await import("@/lib/application-pdf");
-                    downloadApplicationPdf(app.reference, app.receiptReference);
+                    await downloadApplicationPdf(app.reference, app.receiptReference, lang, app.formData);
                   } catch (error) {
                     toast.error(
                       error instanceof Error
@@ -81,24 +83,42 @@ function PrintPage() {
               </RippleButton>
               <RippleButton onClick={() => window.print()}>Print / Save as PDF</RippleButton>
             </div>
-            <article className="space-y-6 bg-white text-black">
-              <header className="border-b-2 border-black pb-3">
-                <h1 className="text-xl font-bold">
-                  EV Charging Station Project & Site Application (EVCI-01)
-                </h1>
-                <p className="text-sm">
-                  Application reference: <strong>{app.reference}</strong> · Fee paid · Receipt{" "}
-                  {app.receiptReference}
-                </p>
+            <article className="relative overflow-hidden space-y-6 bg-white p-6 text-black print:p-0">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center opacity-15 print:fixed"
+              >
+                <img
+                  src={logoSrc}
+                  alt=""
+                  className="w-[340px] max-w-[70%] object-contain"
+                />
+              </div>
+
+              <header className="relative z-10 flex items-center gap-4 border-b-2 border-black pb-3">
+                <img
+                  src={logoSrc}
+                  alt="Tata Power"
+                  className="h-14 w-auto shrink-0 object-contain"
+                />
+                <div>
+                  <h1 className="text-xl font-bold">
+                    EV Charging Station Project & Site Application (EVCI-01)
+                  </h1>
+                  <p className="text-sm">
+                    Application reference: <strong>{app.reference}</strong> · Fee paid · Receipt{" "}
+                    {app.receiptReference}
+                  </p>
+                </div>
               </header>
               {pages.flat().map((sec) => (
-                <section key={sec.num} className="break-inside-avoid-page space-y-3">
+                <section key={sec.num} className="relative z-10 break-inside-avoid-page space-y-3">
                   <h2 className="text-base font-bold">
-                    {sec.num}. {t(sec.title, "en")}
+                    {sec.num}. {t(sec.title, lang)}
                   </h2>
                   {sec.notes.map((n, i) => (
                     <p key={i} className="text-xs italic">
-                      {t(n, "en")}
+                      {t(n, lang)}
                     </p>
                   ))}
                   {sec.items.map((it, i) =>
@@ -108,7 +128,7 @@ function PrintPage() {
                           <tr>
                             {it.headers.map((h, hi) => (
                               <th key={hi} className="border border-black p-1 text-left">
-                                {t(h, "en")}
+                                {t(h, lang)}
                               </th>
                             ))}
                           </tr>
@@ -116,7 +136,7 @@ function PrintPage() {
                         <tbody>
                           {it.rows.map((r, ri) => (
                             <tr key={ri}>
-                              <td className="border border-black p-1">{t(r.label, "en")}</td>
+                              <td className="border border-black p-1">{t(r.label, lang)}</td>
                               {it.headers.slice(1).map((_, ci) => (
                                 <td key={ci} className="h-8 border border-black" />
                               ))}
@@ -127,12 +147,12 @@ function PrintPage() {
                     ) : it.type === "checkbox" ? (
                       <p key={it.name} className="flex gap-2 text-sm">
                         <span className="mt-0.5 inline-block h-4 w-4 shrink-0 border border-black" />
-                        {t(it.label, "en")}
+                        {t(it.label, lang)}
                       </p>
                     ) : (
                       <div key={it.name} className="text-sm">
                         <p className="font-medium">
-                          {t(it.label, "en")}
+                          {t(it.label, lang)}
                           {it.required ? " *" : ""}
                         </p>
                         {it.type === "select" && it.options ? (
@@ -148,17 +168,21 @@ function PrintPage() {
                           <div
                             className={
                               it.type === "textarea"
-                                ? "mt-1 h-16 border-b border-black"
-                                : "mt-1 h-6 border-b border-black"
+                                ? "mt-1 min-h-16 border-b border-black py-1 text-xs"
+                                : "mt-1 min-h-6 border-b border-black py-0.5 text-xs"
                             }
-                          />
+                          >
+                            {typeof app.formData?.[it.name] === "string"
+                              ? String(app.formData[it.name])
+                              : ""}
+                          </div>
                         )}
                       </div>
                     ),
                   )}
                 </section>
               ))}
-              <footer className="grid grid-cols-2 gap-8 pt-8 text-sm">
+              <footer className="relative z-10 grid grid-cols-2 gap-8 pt-8 text-sm">
                 <div>
                   <div className="h-10 border-b border-black" />
                   Signature of applicant

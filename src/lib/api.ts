@@ -61,3 +61,15 @@ export const logoutAdmin = createClientOnlyFn(async () => {
   const api = await loadApi();
   api.logoutAdmin();
 });
+
+export const uploadPaymentScreenshot = createClientOnlyFn(
+  async (reference: string, fileName: string, mimeType: string, dataUrl: string) => {
+    const api = await loadApi();
+    return api.uploadPaymentScreenshot(reference, fileName, mimeType, dataUrl);
+  },
+);
+
+export const fetchAdminScreenshotBlob = createClientOnlyFn(async (reference: string) => {
+  const api = await loadApi();
+  return api.fetchAdminScreenshotBlob(reference);
+});
