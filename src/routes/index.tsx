@@ -246,12 +246,12 @@ function ApplicationPage() {
           type="button"
           className="font-semibold text-primary underline underline-offset-2 disabled:opacity-50"
           disabled={!fee.data || blankMutation.isPending}
-          onClick={async () => {
-            const ref = `BLANK-${Date.now()}`;
-            await downloadApplicationPdf(ref, null, pdfLang);
+          onClick={() => {
+            if (!fee.data) return;
+            blankMutation.mutate(fee.data.feeId);
           }}
         >
-          {blankMutation.isPending ? "Preparing PDF…" : "Download Application"}
+          {blankMutation.isPending ? "Preparing…" : "Download Application"}
         </button>{" "}
         — pay the fee, then download the blank form to fill in by hand.
         {fee.isError && (
