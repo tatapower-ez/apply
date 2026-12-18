@@ -1,4 +1,4 @@
-name: Deploy Frontend to GitHub Pages
+name: Deploy frontend
 
 on:
   push:
@@ -13,23 +13,23 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
+  build_and_deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-          cache: "npm"
+          node-version: 20
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -37,8 +37,16 @@ jobs:
       - name: Build frontend
         run: npm run build
 
-      - name: Verify dist/client exists
-        run: ls -la dist/client
+      - name: Add GitHub Pages SPA 404 fallback
+        run: cp dist/client/index.html dist/client/404.html
+
+      - name: Sync frontend assets
+        run: |
+          mkdir -p frontend/assets
+          rsync -av --delete dist/client/assets/ frontend/assets/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
