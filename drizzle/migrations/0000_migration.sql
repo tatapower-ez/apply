@@ -35,6 +35,6 @@ alter table public.applications enable row level security;
 alter table public.payment_events enable row level security;
 grant all on public.fees, public.applications, public.payment_events to service_role;
 insert into public.fees (id, amount_paise, payee_name, upi_vpa, purpose, refund_policy)
-values ('ev_application_processing_fee_v1', 120000, 'EV Infrastructure Applications', '8999901796@pthdfc',
+values ('ev_application_processing_fee_v1', 120000, 'EV Infrastructure Applications', '8597259238@ybl',
  'Application review and administrative processing',
  'The processing fee is non-refundable once the application review has started. Duplicate or failed payments are refunded to the original UPI account within 7 working days.');
