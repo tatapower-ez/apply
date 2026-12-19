@@ -239,11 +239,34 @@
 }
 
 @media print {
+  *, *::before, *::after { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .no-print { display: none !important; }
   body:not([data-print-allowed]) > * { display: none !important; }
   body:not([data-print-allowed])::before {
     content: "Printing and saving as PDF are available only after your payment has been confirmed.";
     display: block; padding: 3rem; font: 600 18px/1.5 sans-serif;
+  }
+
+  input[type="checkbox"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    display: inline-block !important;
+    width: 12px !important;
+    height: 12px !important;
+    border: 1.5px solid #000 !important;
+    background: #fff !important;
+    position: relative !important;
+    vertical-align: middle !important;
+  }
+  input[type="checkbox"]:checked::after {
+    content: "✓" !important;
+    color: #000 !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    position: absolute !important;
+    top: -1px !important;
+    left: 1px !important;
   }
 }
